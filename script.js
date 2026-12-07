@@ -717,6 +717,7 @@ function vSet() {
   <div class="two">${I('start', 'Début du stage', 'date', s.start)}${I('end', 'Fin du stage', 'date', s.end)}</div>
   <div class="two">${I('sched.a', 'Arrivée', 'text', s.sched.a)}${I('sched.bs', 'Début de pause', 'text', s.sched.bs)}${I('sched.be', 'Fin de pause', 'text', s.sched.be)}${I('sched.e', 'Départ', 'text', s.sched.e)}</div>
   <div class="two">${I('daily', 'Objectif journalier (HH:MM)', 'text', fdIn(s.daily), 'placeholder="07:00"')}${I('weekly', 'Objectif hebdo (HH:MM)', 'text', fdIn(s.weekly), 'placeholder="35:00"')}</div></div>
+  <h2>Code secret</h2><div class="card code"><input type="text" id="code" placeholder="Entre un code (ex. win)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Code secret"><button class="btn sm main" data-act="code">Valider</button></div>
   <h2>Préférences</h2><div class="card"><div class="two">${O('weekStart', 'Premier jour de la semaine', [[1, 'Lundi'], [0, 'Dimanche'], [6, 'Samedi']], s.weekStart)}${O('h24', 'Format d’heure', [['1', '24 h'], ['0', '12 h']], s.h24 ? 1 : 0)}</div>
   <div class="two">${O('haptic', 'Retours haptiques', [['1', 'Activés'], ['0', 'Désactivés']], s.haptic ? 1 : 0)}${O('anim', 'Animations', [['1', 'Activées'], ['0', 'Réduites']], s.anim ? 1 : 0)}</div></div>
   <h2>Données</h2><div class="card"><div class="row"><button class="btn main" data-act="pdf"><i data-lucide="file-text"></i>Rapport d’heures PDF</button><button class="btn" data-act="jx" data-k="pdf"><i data-lucide="notebook-pen"></i>Journal PDF</button></div>
@@ -772,7 +773,7 @@ function fx(kind) {
   const dpr = Math.min(2, devicePixelRatio || 1), W = c.clientWidth || innerWidth, H = c.clientHeight || innerHeight;
   c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0);
   const lt = (THEMES[S.settings.theme] || {}).light, R = Math.random;
-  const N = { stars: 80, snow: 95, rain: 110, fog: 8, fireflies: 34, bubbles: 28, embers: 60, confetti: 70, leaves: 34 }[kind] || 55;
+  const N0 = { stars: 80, snow: 95, rain: 110, fog: 8, fireflies: 34, bubbles: 28, embers: 60, confetti: 70, leaves: 34 }[kind] || 55, N = Math.round(N0 * (W < 700 ? .45 : 1)); /* moins de particules sur téléphone */
   const flake = sprite(lt ? '120,140,200' : '255,255,255'), gold = sprite('255,214,120'), ash = sprite(lt ? '120,110,110' : '190,185,195'), ember = sprite('255,140,60'), fogS = sprite(lt ? '255,255,255' : '200,185,230');
   const CONF = ['#f472b6', '#facc15', '#34d399', '#60a5fa', '#a78bfa', '#fb923c'], LEAF = ['#c2410c', '#ea580c', '#b45309', '#d97706', '#92400e', '#a16207'];
   const P = Array.from({ length: N }, (_, i) => ({ x: R() * W, y: R() * H, z: .25 + R() * .75, s: R() * 6.3, r: R() * 3 + 1, vx: R() - .5, vy: R() - .5, c: i, up: R() < .3 }));
