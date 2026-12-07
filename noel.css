@@ -58,3 +58,5 @@
 [data-anim="0"] .sleigh{display:none}
 @media(prefers-reduced-motion:reduce){.sleigh{display:none}}
 @media print{#noel{display:none!important}}
+.noel-hills{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 45%);mask-image:linear-gradient(to bottom,transparent,#000 45%)}
+@media(max-width:899px){.noel-hills{display:none}}

@@ -55,3 +55,7 @@
 
 @media(prefers-reduced-motion:reduce){#decor *,.dc-card *{animation:none!important}}
 @media print{#decor{display:none!important}}
+
+/* paysage du bas : fondu en haut (plus de bord coupé) ; masqué sur téléphone pour alléger l'écran */
+.dc-land,.noel-hills{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 45%);mask-image:linear-gradient(to bottom,transparent,#000 45%)}
+@media(max-width:899px){.dc-land,.noel-hills{display:none}.dc-aur{opacity:.2}}
