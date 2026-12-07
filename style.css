@@ -351,3 +351,5 @@ h2.step{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--fg);m
 [data-th=halloween] h1::after{content:" 🎃";display:inline-block;transform-origin:50% 90%;animation:wob 3s ease-in-out infinite}
 [data-th=halloween] .hero{background:linear-gradient(145deg,rgba(249,115,22,.32),rgba(124,58,237,.16) 60%),var(--card)}
 @keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.08)}}
+
+.code{display:flex;gap:8px;align-items:center}.code input{margin:0;min-height:44px;flex:1}.code .btn{flex:none}

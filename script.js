@@ -255,6 +255,13 @@ const rewardName = rw => rw.fx ? 'Effet « ' + FX[rw.fx][0] + ' »' : 'Décor «
 const lockOf = (kind, id) => ACH.find(a => a.rw && a.rw[kind] === id);
 const unlocked = (kind, id) => { const a = lockOf(kind, id); return !a || !!S.ach[a.id]; };
 let achReady = false;
+/* Code secret « win » : débloque tous les succès (et donc tous les décors et effets) */
+function unlockAll() {
+  const neu = ACH.filter(a => !S.ach[a.id]); if (!neu.length) return toast('Tous les succès sont déjà débloqués.', 'gold');
+  neu.forEach(a => S.ach[a.id] = todayISO()); persist(); applyTheme(); haptic('success');
+  toast('🏆 Code « win » : ' + neu.length + (neu.length > 1 ? ' succès débloqués !' : ' succès débloqué !'), 'gold', page === 'ach' ? null : { label: 'Voir', fn: () => go('ach') }); render();
+}
+function tryCode(v) { if (String(v || '').trim().toLowerCase() === 'win') { unlockAll(); return true; } toast('Code inconnu.', 'err'); return false; }
 function checkAch(silent) {
   if (!achReady) return;
   const neu = achList().filter(a => a.done && !S.ach[a.id]); if (!neu.length) return;
@@ -656,7 +663,8 @@ function vAch() {
   <div class="bar"><i style="width:${Math.round(n * 100 / L.length)}%"></i></div><span class="set">${n}/${L.length} succès</span></div>
   <div class="achs">${L.map(a => `<div class="ach ${a.done ? 'on' : 'off'}"><span class="ae">${a.e}</span><b>${a.n}</b><small>${a.d}</small>
     ${a.done ? `<span class="set">${S.ach[a.id] ? 'Débloqué le ' + dl(S.ach[a.id], { day: 'numeric', month: 'short' }) : 'Débloqué'}</span>` : `<div class="bar sm"><i style="width:${Math.round(a.p * 100)}%"></i></div><span class="set">${progTxt(a)}</span>`}
-    ${a.rw ? `<button class="rw" data-act="${a.done ? 'userw' : 'go'}" data-k="${a.done ? a.id : 'shop'}">🎁 ${rewardName(a.rw)}${a.done ? ' · Utiliser' : ''}</button>` : ''}</div>`).join('')}</div></div>`;
+    ${a.rw ? `<button class="rw" data-act="${a.done ? 'userw' : 'go'}" data-k="${a.done ? a.id : 'shop'}">🎁 ${rewardName(a.rw)}${a.done ? ' · Utiliser' : ''}</button>` : ''}</div>`).join('')}</div>
+  <h2>Code secret</h2><div class="card code"><input type="text" id="code" placeholder="Entre un code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Code secret"><button class="btn sm main" data-act="code">Valider</button></div></div>`;
 }
 
 /* ───────── Boutique ───────── */
@@ -905,6 +913,7 @@ document.addEventListener('click', async e => {
     case 'nm': calM = new Date(calM.getFullYear(), calM.getMonth() + 1, 1); selDay = null; render(); break;
     case 'tpl': { const p = s.sched; ['a', 'bs', 'be', 'e'].forEach(i => $('#f-' + i).value = p[i]); updatePrev(); toast('Journée type appliquée.'); break; }
     case 'go': go(k); break;
+    case 'code': { const c = $('#code'); if (c && tryCode(c.value)) c.value = ''; break; }
     /* Boutique */
     case 'theme': setTheme(k); break;
     case 'cat': shopCat = k; render(); break;
@@ -1036,10 +1045,13 @@ document.addEventListener('touchend', swEnd); document.addEventListener('touchca
   nav.addEventListener('touchcancel', () => { nav.classList.remove('press'); nd = null; syncLens(); });
 })();
 
-/* ───────── Raccourcis clavier (ordinateur) : 1 à 5 = onglets, P = pointer ───────── */
+/* ───────── Raccourcis clavier (ordinateur) : 1 à 5 = onglets, P = pointer, « win » = code secret ───────── */
+let codeBuf = '';
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches && e.target.matches('[role=button][data-go]')) return go(e.target.dataset.go);
+  if (e.key === 'Enter' && e.target.id === 'code') { e.preventDefault(); if (tryCode(e.target.value)) e.target.value = ''; return; }
   if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#dlg').open) return;
+  if (e.key.length === 1) { codeBuf = (codeBuf + e.key.toLowerCase()).slice(-3); if (codeBuf === 'win') { codeBuf = ''; return unlockAll(); } } /* taper « win » n'importe où (hors champ de saisie) */
   const i = '12345'.indexOf(e.key); if (i >= 0) { if (ORDER[i] === 'entry') editDate = null; return go(ORDER[i]); }
   if ((e.key === 'p' || e.key === 'P') && page === 'home') punch();
 });
