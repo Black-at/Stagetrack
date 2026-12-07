@@ -1,0 +1,59 @@
+/* StageTrack — noel.css : décor et animations du thème Noël */
+#noel{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.noel-hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:min(22vh,200px);opacity:.78}
+.garland{position:fixed;left:0;right:0;top:max(0px,calc(var(--sat) - 24px));height:40px;z-index:4;pointer-events:none}
+.garland svg{position:absolute;left:0;top:0}
+.gb{position:absolute;width:8px;height:12px;border-radius:50% 50% 46% 46%;background:var(--c);box-shadow:0 0 10px 2px var(--c);animation:bulb 1.5s ease-in-out infinite alternate}
+.gb::before{content:"";position:absolute;left:1.5px;top:-3px;width:5px;height:4px;border-radius:1px;background:#0d2c1c}
+.c0{--c:#ff4d5e}.c1{--c:#ffd34d}.c2{--c:#4dd68a}.c3{--c:#58a6ff}
+@keyframes bulb{from{opacity:.4;box-shadow:0 0 3px 0 var(--c)}to{opacity:1;box-shadow:0 0 11px 3px var(--c)}}
+
+/* traîneau du père Noël : traverse l'écran toutes les ~45 s */
+.sleigh{position:fixed;z-index:3;top:calc(var(--sat) + 58px);left:0;pointer-events:none;animation:fly 46s linear infinite;will-change:transform}
+.sleigh .bob{animation:bob 1.7s ease-in-out infinite}.sleigh svg{display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+@keyframes fly{0%{transform:translate3d(-300px,34px,0)}15%{transform:translate3d(46vw,-6px,0)}31%,100%{transform:translate3d(calc(100vw + 40px),26px,0)}}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-1.6deg)}}
+.nose{animation:nose 1s ease-in-out infinite alternate}@keyframes nose{from{opacity:.55}to{opacity:1}}
+
+/* carte d'accueil */
+.noel-card{position:relative;width:100%;aspect-ratio:360/210;max-height:300px;margin:0 0 14px;border-radius:var(--rad);overflow:hidden;border:1px solid rgba(255,255,255,.16);box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.3);background:#0f3550}
+.noel-card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.noel-txt{position:absolute;left:16px;top:12px;display:flex;flex-direction:column;line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.noel-txt b{font-size:36px;letter-spacing:-.04em;font-weight:800;background:linear-gradient(180deg,#fff,#ffcfd2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.noel-txt span{font-size:13.5px;font-weight:600;color:#d3ece0;margin-top:2px}
+.tw{animation:tw 2.6s ease-in-out infinite}@keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
+.au{animation:aur 9s ease-in-out infinite alternate}.au.a2{animation-duration:13s;animation-direction:alternate-reverse}
+@keyframes aur{from{transform:translateX(-18px);opacity:.45}to{transform:translateX(18px);opacity:1}}
+.fl{animation:fall linear infinite}@keyframes fall{from{transform:translate(0,-8px)}to{transform:translate(-16px,225px)}}
+.shoot{animation:shoot 9s ease-in infinite;opacity:0}
+@keyframes shoot{0%,70%{opacity:0;transform:translate(300px,10px)}72%{opacity:1}80%{opacity:0;transform:translate(130px,70px)}100%{opacity:0;transform:translate(130px,70px)}}
+.tb{fill:var(--c);animation:tbl 1.5s ease-in-out infinite alternate}@keyframes tbl{from{opacity:.3}to{opacity:1}}
+.stg,.stp{transform-box:fill-box;transform-origin:center;animation:stp 2.2s ease-in-out infinite}
+@keyframes stp{50%{transform:scale(1.18);opacity:.85}}
+.sa{animation:breath 2.6s ease-in-out infinite}@keyframes breath{50%{transform:translateY(-1.8px)}}
+.wave{transform-box:view-box;transform-origin:21px 31px;animation:wave 1.05s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(17deg)}}
+.pom{animation:pom 1.3s ease-in-out infinite alternate}@keyframes pom{to{transform:translate(1.8px,2.6px)}}
+.smk{transform-box:fill-box;transform-origin:center;opacity:0;animation:smoke 4.2s ease-out infinite}.smk.s2{animation-delay:1.4s}.smk.s3{animation-delay:2.8s}
+@keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.75}100%{opacity:0;transform:translate(14px,-38px) scale(2.2)}}
+.win{animation:flick 3.2s steps(1) infinite}@keyframes flick{0%{opacity:1}30%{opacity:.82}34%{opacity:1}70%{opacity:.9}74%{opacity:1}}
+.warm{animation:warm 3.2s ease-in-out infinite alternate}@keyframes warm{from{opacity:.6}to{opacity:1}}
+
+/* habillage de l'interface */
+[data-th=noel] main{padding-top:calc(var(--sat) + 36px)}
+[data-th=noel] .card{position:relative}
+[data-th=noel] .card::before{content:"";position:absolute;left:18px;right:18px;top:-1px;height:8px;pointer-events:none;opacity:.92;background:radial-gradient(circle at 50% 0,#fff 5.4px,transparent 6px) 0 0/16px 9px round no-repeat,linear-gradient(#fff,#fff) 0 0/100% 3px no-repeat;border-radius:3px 3px 0 0}
+[data-th=noel] .hero::before{z-index:2}
+[data-th=noel] .bar i{background:repeating-linear-gradient(-45deg,#e11d2e 0 8px,#fff 8px 16px);background-size:22.6px 22.6px;animation:grow .9s cubic-bezier(.2,.8,.2,1) both,candy .9s linear infinite;box-shadow:0 0 14px rgba(239,68,68,.55)}
+@keyframes candy{to{background-position:22.6px 0}}
+[data-th=noel] h1::after{content:" 🎄";display:inline-block;transform-origin:50% 90%;animation:wob 2.6s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.08)}}
+[data-th=noel] #intro svg{display:none}
+[data-th=noel] #intro::before{content:"🎄";font-size:68px;animation:introPop .9s cubic-bezier(.2,.8,.2,1) both,wob 2.2s ease-in-out infinite;filter:drop-shadow(0 0 20px rgba(239,68,68,.7))}
+[data-th=noel] nav{--gl-tint:rgba(8,26,18,.52)}
+[data-th=noel] nav button:not(.on){color:#b9c9c0}
+[data-th=noel] .lens{background:radial-gradient(130% 150% at 28% -10%,rgba(255,255,255,.45),rgba(255,255,255,.1) 52%,rgba(255,255,255,.17)),linear-gradient(135deg,rgba(239,68,68,.34),rgba(22,163,74,.3))}
+
+[data-anim="0"] .sleigh{display:none}
+@media(prefers-reduced-motion:reduce){.sleigh{display:none}}
+@media print{#noel{display:none!important}}

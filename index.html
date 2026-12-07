@@ -5,16 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080810">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Suivi d'heures de stage, hors ligne.">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="StageTrack">
 <title>StageTrack</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="noel.css">
 </head>
 <body>
 <canvas id="fx"></canvas>
 <div id="intro"><i data-lucide="timer"></i><b>StageTrack</b></div>
 <div class="app">
   <nav id="nav" aria-label="Navigation principale">
+    <span class="lens" id="lens" aria-hidden="true"></span>
     <div class="brand"><i data-lucide="timer"></i><span>StageTrack</span></div>
     <button data-go="home" class="on"><i data-lucide="layout-dashboard"></i><span>Accueil</span></button>
     <button data-go="entry"><i data-lucide="plus-circle"></i><span>Saisie</span></button>
@@ -28,7 +35,8 @@
 <div id="toasts"></div>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="row"><button class="btn ghost" id="dlgNo">Annuler</button><button class="btn danger" id="dlgYes">Confirmer</button></div></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
-<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="icons.js"></script>
+<script src="noel.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
