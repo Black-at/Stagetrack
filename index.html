@@ -25,14 +25,16 @@
     <div class="brand"><i data-lucide="timer"></i><span>StageTrack</span></div>
     <button data-go="home" class="on" title="Accueil (1)"><i data-lucide="layout-dashboard"></i><span>Accueil</span></button>
     <button data-go="entry" title="Saisie (2)"><i data-lucide="plus-circle"></i><span>Saisie</span></button>
-    <button data-go="history" title="Historique (3)"><i data-lucide="calendar-days"></i><span>Historique</span></button>
-    <button data-go="settings" title="Réglages (4)"><i data-lucide="settings"></i><span>Réglages</span></button>
+    <button data-go="journal" title="Journal (3)"><i data-lucide="notebook-pen"></i><span>Journal</span></button>
+    <button data-go="history" title="Historique (4)"><i data-lucide="calendar-days"></i><span>Historique</span></button>
+    <button data-go="settings" title="Réglages (5)"><i data-lucide="settings"></i><span>Réglages</span></button>
   </nav>
   <main id="view"></main>
 </div>
 <div id="report"></div>
 <div id="saved"><i data-lucide="check"></i><span id="savedTxt">Enregistré</span></div>
-<div id="toasts"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="tip" aria-hidden="true"></div>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="row"><button class="btn ghost" id="dlgNo">Annuler</button><button class="btn danger" id="dlgYes">Confirmer</button></div></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden>
 <script src="icons.js"></script>

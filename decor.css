@@ -1,0 +1,57 @@
+/* StageTrack — decor.css : décors animés (chargé seulement quand un décor est affiché) */
+#decor{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.dc-land{position:absolute;left:0;right:0;bottom:0;width:100%;height:min(24vh,210px);opacity:.72}
+[data-theme=light] .dc-land{opacity:.8}
+@media(min-width:900px){.dc-land{height:min(28vh,280px);opacity:.5}[data-theme=light] .dc-land{opacity:.6}}
+
+/* carte illustrée de l'accueil */
+.dc-card{position:relative;width:100%;aspect-ratio:360/210;max-height:300px;margin:0 0 14px;border-radius:var(--rad);overflow:hidden;border:1px solid rgba(255,255,255,.16);box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.3);background:#111}
+.dc-card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dc-txt{position:absolute;left:16px;top:12px;display:flex;flex-direction:column;line-height:1.05;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.dc-txt b{font-size:34px;letter-spacing:-.04em;font-weight:800;color:#fff}
+.dc-txt span{font-size:13.5px;font-weight:600;margin-top:3px}
+
+/* calque du haut : aurore boréale qui ondule */
+.dc-aur{position:absolute;left:-15%;right:-15%;top:-6vh;height:52vh;opacity:.34;filter:blur(30px)}
+[data-theme=light] .dc-aur{opacity:.22}
+.dc-aur i{position:absolute;left:0;right:0;top:0;height:20vh;border-radius:50%;background:linear-gradient(90deg,transparent,#34d399 22%,#22d3ee 48%,#a78bfa 74%,transparent);animation:dcAurA 16s ease-in-out infinite alternate}
+.dc-aur i:nth-child(2){top:13vh;height:14vh;background:linear-gradient(90deg,transparent,#a78bfa 30%,#34d399 70%,transparent);animation-duration:22s;animation-direction:alternate-reverse}
+.dc-aur i:nth-child(3){top:24vh;height:10vh;opacity:.6;animation-duration:28s}
+@keyframes dcAurA{from{transform:translateX(-8%) skewX(-14deg) scaleY(.7)}to{transform:translateX(8%) skewX(12deg) scaleY(1.15)}}
+
+/* animations des éléments */
+.dc-tw{animation:dcTw 2.8s ease-in-out infinite}@keyframes dcTw{0%,100%{opacity:.2}50%{opacity:1}}
+.dc-sway{transform-box:fill-box;transform-origin:50% 100%;animation:dcSway 5s ease-in-out infinite alternate}
+@keyframes dcSway{from{transform:rotate(-1.8deg)}to{transform:rotate(1.8deg)}}
+.dc-pf{transform-box:fill-box;transform-origin:center;animation:dcPf linear infinite}
+@keyframes dcPf{from{transform:translate(0,0) rotate(0)}to{transform:translate(-46px,230px) rotate(600deg)}}
+.dc-ab{animation:dcAb 9s ease-in-out infinite alternate}.dc-ab.b2{animation-duration:13s;animation-direction:alternate-reverse}
+@keyframes dcAb{from{transform:translateX(-16px);opacity:.55}to{transform:translateX(16px);opacity:1}}
+.dc-shim{animation:dcShim 4s ease-in-out infinite alternate}.dc-shim.s2{animation-duration:5.5s}
+@keyframes dcShim{from{opacity:.06}to{opacity:.26}}
+.dc-shoot{animation:dcShoot 10s ease-in infinite;opacity:0}
+@keyframes dcShoot{0%,70%{opacity:0;transform:translate(300px,14px)}72%{opacity:1}80%{opacity:0;transform:translate(140px,70px)}100%{opacity:0;transform:translate(140px,70px)}}
+.dc-ff{animation:dcFf 7s ease-in-out infinite alternate}
+@keyframes dcFf{0%{transform:translate(0,0)}50%{transform:translate(7px,-6px)}100%{transform:translate(-5px,-12px)}}
+.dc-bl{animation:dcBl 2.2s ease-in-out infinite}@keyframes dcBl{0%,100%{opacity:.15}50%{opacity:1}}
+.dc-wave{animation:dcWave 5s linear infinite}.dc-wave.w2{animation-duration:7s;animation-direction:reverse}
+@keyframes dcWave{to{transform:translateX(-20px)}}
+.dc-foam{animation:dcFoam 4s ease-in-out infinite alternate}@keyframes dcFoam{from{opacity:.4;transform:translateY(1.5px)}to{opacity:.9;transform:translateY(-1px)}}
+.dc-lamp{animation:dcLamp 2s ease-in-out infinite alternate}@keyframes dcLamp{from{opacity:.55}to{opacity:1}}
+.dc-beam{animation:dcBeam 4s ease-in-out infinite}.dc-beam.b2{animation-delay:-2s}
+@keyframes dcBeam{0%,100%{opacity:0}25%{opacity:.35}50%{opacity:0}}
+.dc-gull{animation:dcGull 22s linear infinite}@keyframes dcGull{from{transform:translate(-160px,6px)}50%{transform:translate(60px,-6px)}to{transform:translate(280px,4px)}}
+.dc-cloud{animation:dcCloud 36s ease-in-out infinite alternate}.dc-cloud.c2{animation-duration:46s;animation-direction:alternate-reverse}
+@keyframes dcCloud{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+.dc-pk{animation:dcPk 2.2s ease-in-out infinite alternate}@keyframes dcPk{0%{opacity:.65}40%{opacity:1}55%{opacity:.8}100%{opacity:1}}
+.dc-fog{animation:dcFog 14s ease-in-out infinite alternate}@keyframes dcFog{to{transform:translateX(36px)}}
+.dc-bat{animation:dcBat 15s linear infinite}@keyframes dcBat{from{transform:translate(-120px,20px)}50%{transform:translate(140px,-10px)}to{transform:translate(400px,16px)}}
+.dc-flap{transform-box:fill-box;transform-origin:center;animation:dcFlap .35s ease-in-out infinite alternate}@keyframes dcFlap{to{transform:scaleY(.35)}}
+.dc-win{animation:dcWin 7s steps(1) infinite}.dc-win.w2{animation-delay:-3s}@keyframes dcWin{0%{opacity:1}40%{opacity:.25}55%{opacity:1}80%{opacity:.6}}
+.dc-blink{animation:dcBlink 1.6s steps(1) infinite}@keyframes dcBlink{50%{opacity:.15}}
+.dc-neon{filter:drop-shadow(0 0 3px #f472b6);animation:dcNeon 4s infinite}.dc-neon.n2{filter:drop-shadow(0 0 3px #22d3ee)}
+@keyframes dcNeon{0%,18%,22%,100%{opacity:1}20%{opacity:.3}}
+.dc-flag{transform-box:fill-box;transform-origin:0 50%;animation:dcFlag 1.1s ease-in-out infinite alternate}@keyframes dcFlag{from{transform:skewY(-6deg) scaleX(.9)}to{transform:skewY(5deg) scaleX(1)}}
+
+@media(prefers-reduced-motion:reduce){#decor *,.dc-card *{animation:none!important}}
+@media print{#decor{display:none!important}}
