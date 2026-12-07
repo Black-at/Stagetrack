@@ -12,16 +12,20 @@ Les données restent sur ton appareil (`localStorage`).
 - **Saisie** : calcul instantané pendant la saisie, bouton « journée type », heures tapées librement (`9`, `930`, `9h30`, `9:30`).
 - **Récupération** : une journée de type « Récupération » (arrivée et départ seulement) retire les heures manquantes de ton crédit.
 - **Historique** : liste filtrable (semaine, mois, recherche par date), calendrier mensuel, vue par semaine, solde détaillé, modification et suppression avec confirmation.
-- **Boutique de thèmes** : 10 thèmes gratuits (dont un thème Noël animé : père Noël, sapin illuminé, guirlande, aurore, chalet, traîneau qui traverse l'écran, compte à rebours), couleur d'accent libre, effets de fond (neige, étoiles, pétales), arrondi, police, animations réduites.
+- **Journal de bord** : une note par jour (tâches réalisées, ce que tu as appris, remarques, humeur), enregistrée automatiquement pendant la frappe, avec recherche. Export **PDF**, **texte**, **Markdown** ou copie dans le presse-papiers, prêt pour le rapport de stage.
+- **Graphiques** (Historique > Stats) : heures par semaine avec l'objectif, évolution du solde cumulé, jours les plus longs, moyenne par jour de la semaine, humeur du journal. Touche une barre pour le détail.
+- **Succès et séries** : série de jours d'affilée (les week-ends ne la cassent pas), 14 badges (premier pas, 3/5/10 jours d'affilée, semaine complète, mi-parcours, 100 heures, journal…). Certains débloquent des **décors** et des **effets** dans la boutique.
+- **Plusieurs stages** (Réglages > Mes stages) : archiver un stage terminé et en démarrer un nouveau sans rien perdre ; reprendre un stage archivé ; exports PDF, journal et CSV de chaque archive.
+- **Boutique de thèmes** : 21 thèmes gratuits rangés par familles (Verre & Lumière, Ambiance & Esthétique, Saisons & Événements, Classiques) avec un aperçu de l'interface, et un bouton « Annuler » juste après le choix. Trois étapes claires : **thème** (couleurs), **décor** (paysage animé + carte illustrée sur l'accueil : Jardin sakura, Ciel d'aurore, Forêt aux lucioles, Côte Atlantique, Nuit d'octobre, Ville néon, Sommet) et **effet de fond** (neige, étoiles, pétales, feuilles mortes, pluie fine, brume, lucioles, bulles, cendres, confettis). Le thème Noël garde son décor animé dédié. Couleur d'accent, arrondi, police, animations réduites.
 - **Liquid Glass** : barre de navigation en verre avec bulle qui glisse sous l'onglet actif (on peut faire glisser le doigt d'un onglet à l'autre), cartes et fenêtres translucides.
-- **Version ordinateur** (écran large) : barre en verre centrée en haut, accueil et saisie en deux colonnes. Raccourcis clavier : `1` à `4` pour les onglets, `P` pour pointer.
+- **Version ordinateur** (écran large) : barre en verre centrée en haut, accueil, saisie et journal en deux colonnes. Raccourcis clavier : `1` à `5` pour les onglets, `P` pour pointer.
 - **Gestes et haptique** : balayer une journée vers la gauche la supprime, vers la droite la modifie ; les pages glissent entre les onglets ; petits retours haptiques (iOS 17.4+, désactivables dans Réglages).
 - **Application hors ligne** : installable, icône dédiée, fonctionne sans connexion (service worker).
 - **Données** : export CSV, sauvegarde et restauration JSON, export PDF.
 
 ## Installation (GitHub Pages)
 
-1. Dépose tous les fichiers à la racine du dépôt : `index.html`, `style.css`, `script.js`, `noel.css`, `noel.js`, `icons.js`, `sw.js`, `manifest.webmanifest` et le dossier `icons/`.
+1. Dépose tous les fichiers à la racine du dépôt : `index.html`, `style.css`, `script.js`, `noel.css`, `noel.js`, `decor.css`, `decor.js`, `icons.js`, `sw.js`, `manifest.webmanifest` et le dossier `icons/`.
 2. Dans **Settings > Pages**, choisis la branche `main` et le dossier `/ (root)`.
 3. Ouvre l'adresse `https://<ton-compte>.github.io/<ton-depot>/`.
 4. Sur iPhone : Safari > Partager > **Sur l'écran d'accueil**.
@@ -63,9 +67,10 @@ Tout est modifiable dans **Réglages** ou via **Nouveau stage**.
 
 ## Données et sauvegarde
 
-- Clé de stockage : `stagetrack.v1`.
-- Structure : `{ v, settings, days: { "AAAA-MM-JJ": { a, bs, be, e, adj, note, type } } }`.
-- L'import JSON est validé (format, dates, horaires) avant de remplacer les données, après confirmation.
+- Clé de stockage : `stagetrack.v1` (les anciennes données sont migrées automatiquement au format 2).
+- Structure : `{ v: 2, settings, days: { "AAAA-MM-JJ": { a, bs, be, e, adj, note, type } }, journal: { "AAAA-MM-JJ": { mood, tasks, learn, note } }, archives: [ { id, archivedAt, settings, days, journal } ], ach: { idSuccès: "AAAA-MM-JJ" }, tried: [thèmes essayés] }`.
+- La sauvegarde JSON contient tout : stage en cours, journal, stages archivés et succès.
+- L'import JSON est validé (format, dates, horaires) avant de remplacer les données, après confirmation. Les anciennes sauvegardes (v1) sont acceptées.
 - Les données sont liées au navigateur : vider les données du site ou changer d'appareil les efface. **Exporte une sauvegarde JSON régulièrement.**
 
 ## Export PDF
@@ -76,9 +81,10 @@ Le bouton ouvre la boîte d'impression avec un rapport (synthèse, semaines, jou
 
 ```
 index.html            structure de la page
-style.css             thème Midnight Glass, Liquid Glass, thèmes, impression
-script.js             calculs, données, vues, pointage, gestes, navigation, import/export
+style.css             thème Midnight Glass, Liquid Glass, thèmes (en CSS pur), impression
+script.js             calculs, données, vues, pointage, journal, graphiques, succès, stages, effets de fond, import/export
 noel.js / noel.css    décor animé du thème Noël
+decor.js / decor.css  décors animés (sakura, aurore…), chargés seulement quand un décor est affiché
 icons.js              icônes intégrées (plus de CDN)
 sw.js                 service worker (hors ligne)
 manifest.webmanifest  installation sur l'écran d'accueil
@@ -94,4 +100,4 @@ Ouvre la page avec `#tests` à la fin de l'adresse, ou lance `StageTrackTests()`
 - Les retours haptiques passent par une astuce de Safari (iOS 17.4 et plus) et ne sont pas garantis ; sur les autres navigateurs, ils sont simplement absents.
 - Le vrai effet de réfraction du Liquid Glass d'Apple n'existe pas sur le web : il est imité (flou, reflets, bulle).
 - Pas de synchronisation entre appareils : passe par l'export et l'import JSON.
-- Pas de gestion des jours fériés ni des congés.
+- Pas de gestion des jours fériés ni des congés (un jour férié casse la série de jours d'affilée).
