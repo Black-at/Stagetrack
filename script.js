@@ -15,7 +15,7 @@ const bc = b => b > 0 ? 'pos' : b < 0 ? 'neg' : 'neu';
 
 /* ───────── Calculs horaires ───────── */
 const tm = s => { const m = /^(\d{2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };        // "09:30" → 570
-const pm = s => { const m = /^(\d{1,3}):([0-5]\d)$/.exec((s || '').trim()); return m ? +m[1] * 60 + +m[2] : null; }; // "37:30" → 2250
+const pm = s => { s = (s || '').trim().replace(/h/i, ':'); if (/^\d{1,3}:?$/.test(s)) s = s.replace(':', '') + ':00'; const m = /^(\d{1,3}):([0-5]\d)$/.exec(s); return m ? +m[1] * 60 + +m[2] : null; }; // "37:30" → 2250
 /* Saisie souple : 9, 930, 9h30, 9:30 → "09:30" ; null si invalide */
 const norm = s => { s = (s || '').trim().toLowerCase().replace(/[h.\s]/g, ':'); let m = /^(\d{1,2}):?(\d{0,2})$/.exec(s); if (/^\d{3,4}$/.test(s)) m = [0, s.slice(0, -2), s.slice(-2)];
   if (!m) return null; const h = +m[1], n = +(m[2] || 0); return h < 24 && n < 60 ? pad(h) + ':' + pad(n) : null; };
@@ -44,12 +44,12 @@ function calc(d, daily = S.settings.daily) {
 }
 
 /* ───────── Données et sauvegarde ───────── */
-const DEF = { v: 1, settings: { company: '', tutor: '', start: '', end: '', daily: 420, weekly: 2100, sched: { a: '09:00', bs: '12:00', be: '14:30', e: '18:30' }, weekStart: 1, theme: 'dark', accent: '#8B5CF6', anim: true, h24: true }, days: {} };
+const DEF = { v: 1, settings: { company: '', tutor: '', start: '', end: '', daily: 420, weekly: 2100, sched: { a: '09:00', bs: '12:00', be: '14:30', e: '18:30' }, weekStart: 1, theme: 'dark', accent: '#8B5CF6', anim: true, fx: 'none', radius: 'm', font: 'sans', stageSet: false, h24: true }, days: {} };
 let S = load();
 function load() {
   try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.days) { const s = { ...DEF.settings, ...r.settings }, had = r.settings && r.settings.sched; s.sched = { ...DEF.settings.sched, ...(had || {}) };
       if (!had) { if (s.daily === 450) s.daily = 420; if (s.weekly === 2250) s.weekly = 2100; } /* migration vers la convention */
-      return { v: 1, settings: s, days: r.days }; } } catch (e) { }
+      s.stageSet = !!(s.stageSet || Object.keys(r.days).length || s.company); return { v: 1, settings: s, days: r.days }; } } catch (e) { }
   return JSON.parse(JSON.stringify(DEF));
 }
 let tI; function ind(t) { $('#savedTxt').textContent = t || 'Enregistré'; $('#saved').classList.add('show'); clearTimeout(tI); tI = setTimeout(() => $('#saved').classList.remove('show'), 1400); }
@@ -74,7 +74,7 @@ function stats() {
 }
 
 /* ───────── Vues ───────── */
-let page = 'home', sub = 'list', calM = new Date(), selDay = null, editDate = null, q = '', per = 'all', asc = false, openId = null;
+let page = S.settings.stageSet ? 'home' : 'wizard', sub = 'list', calM = new Date(), selDay = null, editDate = null, q = '', per = 'all', asc = false, openId = null;
 const statusLbl = c => c.ok ? [c.rec ? 'Récupération' : 'Journée terminée', ''] : c.state === 'run' ? ['Journée en cours', ''] : ['Non renseignée', 'neu'];
 
 function row(r) {
@@ -94,6 +94,19 @@ function detail(k) {
 }
 const empty = (t, s) => `<div class="empty"><i data-lucide="inbox"></i><b>${t}</b>${s}</div>`;
 
+const PH = { pre: ['Ton stage démarre dans {n} jour(s) : prépare-toi, ça va être top !'],
+  a: ['Bon début ! Chaque journée te fait progresser.', 'Tu prends tes marques, continue comme ça !', 'Premiers pas réussis, la suite sera encore mieux.'],
+  b: ['Premier quart passé, belle régularité !', 'Tu apprends vite, et ça se voit !', 'Cap sur la moitié, bravo pour ton sérieux.'],
+  c: ['Plus de la moitié faite : le plus dur est derrière toi !', 'Plus que {n} jour(s), tu gères !', 'Tu as pris de l’assurance, continue !'],
+  d: ['Plus que {n} jour(s), tu es presque au bout !', 'La ligne d’arrivée approche, garde le rythme !', 'Encore {n} jour(s) et ce stage sera une belle réussite.'],
+  e: ['Dernière ligne droite : {n} jour(s) !', 'T’es presque à la fin, finis en beauté !', 'Plus que {n} jour(s), donne tout !'],
+  end: ['Stage terminé : bravo pour tout le chemin parcouru !'] };
+function motiv() {
+  const s = S.settings; if (!s.start || !s.end) return null;
+  const t = todayISO(), D = (a, b) => Math.round((pd(b) - pd(a)) / 864e5), tot = Math.max(1, D(s.start, s.end)), el = D(s.start, t), left = D(t, s.end), r = el / tot;
+  const k = t < s.start ? 'pre' : t > s.end ? 'end' : r < .25 ? 'a' : r < .5 ? 'b' : r < .75 ? 'c' : r < .9 ? 'd' : 'e', n = k === 'pre' ? D(t, s.start) : left, L = PH[k];
+  return { pc: Math.max(0, Math.min(100, Math.round(r * 100))), txt: L[Math.floor(pd(t) / 864e5) % L.length].replace('{n}', n).replace(/\(s\)/g, n > 1 ? 's' : ''), sub: k === 'end' ? 'Fin le ' + dl(s.end, { day: 'numeric', month: 'long' }) : 'Fin le ' + dl(s.end, { day: 'numeric', month: 'long' }) + ', J-' + Math.max(0, left) };
+}
 function vHome() {
   const st = stats(), t = todayISO(), d = S.days[t] || {}, c = calc(d), [lbl, cl] = statusLbl(c), w = weekR(),
     wm = st.range(w[0], w[1]).reduce((a, r) => a + r.c.worked, 0), goal = S.settings.weekly, pc = goal ? Math.round(wm * 100 / goal) : 0;
@@ -103,6 +116,8 @@ function vHome() {
   <div class="big" ${c.ok ? `data-n="${c.worked}"` : ''}>${c.ok ? fd(c.worked) : '— h —'}</div>
   <div class="kv"><div><div class="lbl">Début</div><div class="val">${ft(d.a)}</div></div><div><div class="lbl">Fin</div><div class="val">${ft(d.e)}</div></div>
   <div><div class="lbl">Pause</div><div class="val">${c.ok ? fd(c.pause) : '—'}</div></div><div><div class="lbl">Solde</div><div class="val ${c.ok ? bc(c.bal) : 'neu'}">${c.ok ? fd(c.bal, 1) : '—'}</div></div></div></div>
+${new Date().getMonth() === 11 && S.settings.theme !== 'noel' ? '<button class="btn full" data-go="shop" style="margin-top:12px">🎄 Thème Noël exclusif dans la boutique</button>' : ''}
+  ${(m => m ? `<div class="card" style="margin-top:12px"><div class="between"><span class="lbl">Ton stage</span><span class="badge">${m.pc} %</span></div><p style="margin:8px 0 0;font-weight:600;line-height:1.4">${m.txt}</p><div class="bar"><i style="width:${m.pc}%"></i></div><span class="set">${m.sub}</span></div>` : '')(motiv())}
   <h2>Cette semaine</h2><div class="card"><div class="between"><b>${fd(wm)} <span class="neu">/ ${fd(goal)}</span></b><span class="badge">${pc} %</span></div>
   <div class="bar"><i style="width:${Math.min(100, pc)}%"></i></div></div>
   <h2>Statistiques</h2><div class="grid">
@@ -116,7 +131,7 @@ function vHome() {
 }
 
 function vEntry() {
-  const k = editDate || todayISO(), d = S.days[k] || { ...S.settings.sched }, adj = parseInt(d.adj) || 0, T = (id, l, v, c = '') => `<label class="f ${c}">${l}<input type="text" inputmode="numeric" autocomplete="off" data-t id="f-${id}" placeholder="09:30" value="${v || ''}"></label>`;
+  const k = editDate || todayISO(), d = S.days[k] || { ...S.settings.sched }, adj = parseInt(d.adj) || 0, T = (id, l, v, c = '') => `<label class="f ${c}">${l}<input type="text" autocomplete="off" data-t id="f-${id}" placeholder="09:30" value="${v || ''}"></label>`;
   return `<div class="page"><h1>Saisie</h1><p class="sub">${S.days[k] ? 'Modification d’une journée' : 'Nouvelle journée'}</p>
   <div class="card ${d.type === 'rec' ? 'isrec' : ''}" id="ecard"><label class="f">Date<input type="date" id="f-date" value="${k}"></label>
   <label class="f">Type de journée<select id="f-type"><option value="">Journée normale</option><option value="rec" ${d.type === 'rec' ? 'selected' : ''}>Récupération (heures déduites du solde)</option></select></label>
@@ -217,18 +232,33 @@ function vHist() {
   const tabs = [['list', 'Journées'], ['cal', 'Calendrier'], ['weeks', 'Semaines'], ['bal', 'Solde']].map(([k, l]) => `<button data-act="seg" data-k="${k}" class="${sub === k ? 'on' : ''}">${l}</button>`).join('');
   return `<div class="page"><h1>Historique</h1><div class="seg">${tabs}</div>${sub === 'list' ? vList() : sub === 'cal' ? vCal() : sub === 'weeks' ? vWeeks() : vBal()}</div>`;
 }
+function vWizard() {
+  const s = S.settings, p = s.sched, W = (id, l, v, t = 'text', x = '') => `<label class="f">${l}<input type="${t}" id="w-${id}" value="${esc(v)}" ${x}></label>`;
+  return `<div class="page"><h1>Créer un stage</h1><p class="sub">${s.stageSet ? 'Tes journées déjà saisies sont conservées.' : 'Bienvenue ! Configure ton stage, tout reste modifiable ensuite.'}</p>
+  <div class="card">${W('company', 'Entreprise', s.company)}${W('tutor', 'Tuteur de stage', s.tutor)}<div class="two">${W('start', 'Début du stage', s.start, 'date')}${W('end', 'Fin du stage', s.end, 'date')}</div></div>
+  <h2>Horaires de la convention</h2><div class="card"><div class="two">${W('a', 'Arrivée', p.a)}${W('bs', 'Début de pause', p.bs)}${W('be', 'Fin de pause', p.be)}${W('e', 'Départ', p.e)}</div>
+  <div class="two">${W('daily', 'Heures par jour', fdIn(s.daily))}${W('weekly', 'Heures par semaine (max)', fdIn(s.weekly))}</div></div>
+  <div class="row" style="margin-top:14px"><button class="btn main" data-act="wiz"><i data-lucide="rocket"></i>${s.stageSet ? 'Enregistrer le stage' : 'Créer mon stage'}</button>${s.stageSet ? '<button class="btn" data-go="settings">Annuler</button>' : ''}</div></div>`;
+}
+const OPT = (k, l, opts, cur) => `<label class="f">${l}<select data-set="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+function vShop() {
+  const s = S.settings, cards = Object.entries(THEMES).map(([id, t]) => `<button class="theme ${s.theme === id ? 'on' : ''}" data-act="theme" data-k="${id}" style="--tb:${t.bg};--ta:${t.ac};--tg:${t.g2}"><div class="pv"></div><b>${t.e} ${t.n}</b><span class="badge ${t.ex ? '' : 'neu'}">${t.ex ? 'Exclusif · Gratuit' : 'Gratuit'}</span>${s.theme === id ? '<em>Appliqué</em>' : ''}</button>`).join('');
+  return `<div class="page"><h1>Boutique</h1><p class="sub">Tous les thèmes sont gratuits. Personnalise ensuite à ton goût.</p><div class="shop">${cards}</div>
+  <h2>Personnaliser</h2><div class="card"><div class="lbl" style="margin-bottom:8px">Couleur d’accent</div><div class="sw">${['#8B5CF6', '#3B82F6', '#06b6d4', '#10B981', '#F59E0B', '#EC4899', '#EF4444'].map(c => `<button class="dot ${s.accent.toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}" data-act="accent" data-k="${c}" aria-label="Accent ${c}"></button>`).join('')}<input type="color" data-set="accent" value="${s.accent}" aria-label="Couleur personnalisée"></div>
+  ${OPT('fx', 'Effet de fond', [['none', 'Aucun'], ['snow', 'Neige'], ['stars', 'Étoiles'], ['petals', 'Pétales']], s.fx)}${OPT('radius', 'Arrondi des cartes', [['s', 'Discret'], ['m', 'Standard'], ['l', 'Très arrondi']], s.radius)}
+  ${OPT('font', 'Police', [['sans', 'Moderne'], ['round', 'Arrondie'], ['serif', 'Élégante'], ['mono', 'Technique']], s.font)}${OPT('anim', 'Animations', [['1', 'Activées'], ['0', 'Réduites']], s.anim ? 1 : 0)}</div></div>`;
+}
 function vSet() {
   const s = S.settings, I = (k, l, t, v, x = '') => `<label class="f">${l}<input type="${t}" data-set="${k}" value="${esc(v)}" ${x}></label>`;
   const O = (k, l, opts, cur) => `<label class="f">${l}<select data-set="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   return `<div class="page"><h1>Réglages</h1><p class="sub">Tout est enregistré automatiquement.</p>
+  <div class="row" style="margin-bottom:14px"><button class="btn main" data-go="shop"><i data-lucide="palette"></i>Boutique de thèmes</button><button class="btn" data-go="wizard"><i data-lucide="rocket"></i>Nouveau stage</button></div>
   <div class="card">${I('company', 'Entreprise', 'text', s.company)}${I('tutor', 'Tuteur de stage', 'text', s.tutor)}
   <div class="two">${I('start', 'Début du stage', 'date', s.start)}${I('end', 'Fin du stage', 'date', s.end)}</div>
-  <div class="two">${I('sched.a', 'Arrivée', 'time', s.sched.a)}${I('sched.bs', 'Début de pause', 'time', s.sched.bs)}${I('sched.be', 'Fin de pause', 'time', s.sched.be)}${I('sched.e', 'Départ', 'time', s.sched.e)}</div>
-  <div class="two">${I('daily', 'Objectif journalier (HH:MM)', 'text', fdIn(s.daily), 'inputmode="numeric" placeholder="07:30"')}${I('weekly', 'Objectif hebdo (HH:MM)', 'text', fdIn(s.weekly), 'inputmode="numeric" placeholder="37:30"')}</div>
+  <div class="two">${I('sched.a', 'Arrivée', 'text', s.sched.a)}${I('sched.bs', 'Début de pause', 'text', s.sched.bs)}${I('sched.be', 'Fin de pause', 'text', s.sched.be)}${I('sched.e', 'Départ', 'text', s.sched.e)}</div>
+  <div class="two">${I('daily', 'Objectif journalier (HH:MM)', 'text', fdIn(s.daily), 'placeholder="07:00"')}${I('weekly', 'Objectif hebdo (HH:MM)', 'text', fdIn(s.weekly), 'placeholder="35:00"')}</div>
   <div class="two">${O('weekStart', 'Premier jour de la semaine', [[1, 'Lundi'], [0, 'Dimanche'], [6, 'Samedi']], s.weekStart)}${O('h24', 'Format d’heure', [['1', '24 h'], ['0', '12 h']], s.h24 ? 1 : 0)}</div>
-  ${O('theme', 'Fond', [['dark', 'Midnight'], ['amoled', 'Noir pur'], ['ocean', 'Océan'], ['forest', 'Forêt'], ['light', 'Clair']], s.theme)}
-  <div class="lbl" style="margin-bottom:8px">Couleur d’accent</div><div class="sw">${['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#EF4444'].map(c => `<button class="dot ${s.accent.toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}" data-act="accent" data-k="${c}" aria-label="Accent ${c}"></button>`).join('')}<input type="color" data-set="accent" value="${s.accent}" aria-label="Couleur personnalisée"></div>
-  ${O('anim', 'Animations', [['1', 'Activées'], ['0', 'Réduites']], s.anim ? 1 : 0)}</div>
+  </div>
   <h2>Données</h2><div class="card"><div class="row"><button class="btn" data-act="csv"><i data-lucide="file-spreadsheet"></i>Export CSV</button><button class="btn" data-act="json"><i data-lucide="download"></i>Sauvegarde JSON</button></div>
   <div class="row" style="margin-top:10px"><button class="btn main" data-act="pdf"><i data-lucide="file-text"></i>Export PDF</button></div>
   <div class="row" style="margin-top:10px"><button class="btn" data-act="imp"><i data-lucide="upload"></i>Restaurer un JSON</button><button class="btn danger" data-act="reset"><i data-lucide="trash-2"></i>Tout effacer</button></div>
@@ -236,11 +266,40 @@ function vSet() {
 }
 
 /* ───────── Réglages, import / export ───────── */
-const TH = { dark: '#080810', amoled: '#000000', ocean: '#06121c', forest: '#07130d', light: '#f3f1fb' };
-function applyTheme() { const s = S.settings, r = document.documentElement; r.dataset.theme = s.theme; r.dataset.anim = s.anim ? '1' : '0'; r.style.setProperty('--ac', s.accent); document.querySelector('meta[name=theme-color]').content = TH[s.theme] || '#080810'; }
+/* Boutique : tous les thèmes sont gratuits */
+const THEMES = {
+  dark: { n: 'Midnight', e: '🌌', bg: '#080810', ac: '#8B5CF6', g2: '#6366f1' }, amoled: { n: 'Noir pur', e: '⚫', bg: '#000000', ac: '#8B5CF6', g2: '#333355' },
+  ocean: { n: 'Océan', e: '🌊', bg: '#06121c', ac: '#06b6d4', g2: '#3b82f6' }, forest: { n: 'Forêt', e: '🌲', bg: '#07130d', ac: '#10b981', g2: '#84cc16' },
+  sunset: { n: 'Sunset', e: '🌅', bg: '#150b10', ac: '#fb7185', g2: '#f59e0b' }, neon: { n: 'Cyber néon', e: '⚡', bg: '#05050f', ac: '#22d3ee', g2: '#e879f9' },
+  sakura: { n: 'Sakura', e: '🌸', bg: '#160c14', ac: '#f472b6', g2: '#c084fc', fx: 'petals' }, aurora: { n: 'Aurore', e: '✨', bg: '#06101a', ac: '#34d399', g2: '#a78bfa', fx: 'stars' },
+  noel: { n: 'Noël', e: '🎄', bg: '#0a1410', ac: '#ef4444', g2: '#16a34a', fx: 'snow', ex: 1 }, light: { n: 'Clair', e: '☀️', bg: '#f3f1fb', ac: '#8B5CF6', g2: '#6366f1', light: 1 }
+};
+const FONTS = { sans: '"SF Pro Display",-apple-system,"Inter","Segoe UI",system-ui,sans-serif', serif: '"New York",Georgia,"Times New Roman",serif', mono: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace', round: 'ui-rounded,"SF Pro Rounded",system-ui,sans-serif' };
+function applyTheme() {
+  const s = S.settings, t = THEMES[s.theme] || THEMES.dark, r = document.documentElement, v = (k, x) => r.style.setProperty(k, x);
+  r.dataset.theme = t.light ? 'light' : 'dark'; r.dataset.anim = s.anim ? '1' : '0'; v('--bg', t.bg); v('--ac', s.accent); v('--g2', t.g2);
+  v('--rad', { s: '14px', m: '26px', l: '36px' }[s.radius] || '26px'); v('--font', FONTS[s.font] || FONTS.sans);
+  document.querySelector('meta[name=theme-color]').content = t.bg; fx(s.fx);
+}
+/* Effets de fond : neige, étoiles, pétales */
+let fxT;
+function fx(kind) {
+  const c = $('#fx'), x = c.getContext('2d'); cancelAnimationFrame(fxT); x.clearRect(0, 0, c.width, c.height);
+  if (!kind || kind === 'none' || !S.settings.anim || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  c.width = innerWidth; c.height = innerHeight; const lt = (THEMES[S.settings.theme] || {}).light, pt = kind === 'petals';
+  const P = Array.from({ length: kind === 'stars' ? 70 : 55 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 2.5 + 1, v: Math.random() * .8 + .4, s: Math.random() * 6.3 }));
+  const loop = t => { x.clearRect(0, 0, c.width, c.height);
+    for (const p of P) { p.s += .02; x.beginPath();
+      if (kind === 'stars') { x.globalAlpha = .3 + .7 * Math.abs(Math.sin(p.s + t / 1200)); x.fillStyle = lt ? '#6d5bd0' : '#fff'; x.arc(p.x, p.y, p.r * .6, 0, 7); }
+      else { p.y += p.v * (pt ? .9 : .7); p.x += Math.sin(p.s) * (pt ? 1 : .4); if (p.y > c.height + 10) { p.y = -10; p.x = Math.random() * c.width; }
+        x.globalAlpha = .85; x.fillStyle = pt ? '#f9a8d4' : lt ? '#9fb0d8' : '#fff'; pt ? x.ellipse(p.x, p.y, p.r * 2.2, p.r * 1.2, p.s, 0, 7) : x.arc(p.x, p.y, p.r, 0, 7); }
+      x.fill(); }
+    fxT = requestAnimationFrame(loop); };
+  fxT = requestAnimationFrame(loop);
+}
 function setSetting(el) {
   const k = el.dataset.set, v = el.value, s = S.settings;
-  if (k.startsWith('sched.')) { const n = { ...s.sched, [k.slice(6)]: v }; if (tm(v) === null || check(n)) { toast(check(n) || 'Heure invalide.', 'err'); return render(); } s.sched = n; save(); return render(); }
+  if (k.startsWith('sched.')) { const nv = norm(v), n = { ...s.sched, [k.slice(6)]: nv }; if (nv === null || check(n)) { toast(check(n) || 'Heure invalide.', 'err'); return render(); } s.sched = n; save(); return render(); }
   if (k === 'daily' || k === 'weekly') { const m = pm(v); if (m === null || m === 0) { toast('Format attendu : HH:MM (ex. 07:30).', 'err'); return render(); } s[k] = m; }
   else if (k === 'weekStart') s[k] = +v; else if (k === 'h24') s[k] = v === '1'; else if (k === 'anim') s[k] = v === '1'; else s[k] = v;
   if (s.start && s.end && s.end < s.start) { toast('La date de fin précède la date de début.', 'err'); s.end = ''; }
@@ -268,9 +327,9 @@ function importJSON(txt) {
 }
 
 /* ───────── Navigation et événements ───────── */
-const V = { home: vHome, entry: vEntry, history: vHist, settings: vSet };
+const V = { wizard: vWizard, shop: vShop, home: vHome, entry: vEntry, history: vHist, settings: vSet };
 function render() {
-  document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === page));
+  document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === (page === 'wizard' || page === 'shop' ? 'settings' : page)));
   $('#view').innerHTML = V[page](); if (window.lucide) lucide.createIcons(); if (page === 'entry') updatePrev();
   document.querySelectorAll('[data-n]').forEach(el => { if (!S.settings.anim) return; const n = +el.dataset.n, sg = !!el.dataset.s, t0 = performance.now();
     const f = t => { const p = Math.min(1, (t - t0) / 700); el.textContent = fd(Math.round(n * (1 - Math.pow(1 - p, 3))), sg); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
@@ -294,6 +353,12 @@ document.addEventListener('click', async e => {
     case 'tpl': { const p = S.settings.sched; ['a', 'bs', 'be', 'e'].forEach(i => $('#f-' + i).value = p[i]); updatePrev(); toast('Journée type appliquée.'); break; }
     case 'accent': S.settings.accent = k; save(); applyTheme(); render(); break;
     case 'pdf': exportPDF(); break;
+    case 'theme': { const t = THEMES[k]; Object.assign(S.settings, { theme: k, accent: t.ac, fx: t.fx || 'none' }); save(); applyTheme(); render(); toast(t.e + ' ' + t.n + ' appliqué'); break; }
+    case 'wiz': { const g = i => $('#w-' + i).value.trim(), n = ['a', 'bs', 'be', 'e'].map(i => norm(g(i))), sc = { a: n[0], bs: n[1], be: n[2], e: n[3] }, d = pm(g('daily')), w = pm(g('weekly'));
+      if (n.includes(null) || check(sc)) return toast(check(sc) || 'Horaires invalides (ex. 9h30).', 'err');
+      if (!d || !w) return toast('Durées invalides (ex. 07:00 et 35:00).', 'err');
+      if (!g('start') || !g('end') || g('end') < g('start')) return toast('Vérifie les dates de début et de fin.', 'err');
+      Object.assign(S.settings, { company: g('company'), tutor: g('tutor'), start: g('start'), end: g('end'), sched: sc, daily: d, weekly: w, stageSet: true }); save(); toast('Stage créé 🚀'); go('home'); break; }
     case 'csv': exportCSV(); break;
     case 'json': exportJSON(); break;
     case 'imp': $('#file').value = ''; $('#file').click(); break;
@@ -335,3 +400,5 @@ window.StageTrackTests = StageTrackTests;
 
 applyTheme(); render();
 if (location.hash === '#tests') StageTrackTests();
+if (window.addEventListener) addEventListener('resize', () => fx(S.settings.fx));
+setTimeout(() => $('#intro')?.remove?.(), S.settings.anim ? 1700 : 50);
