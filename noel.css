@@ -54,6 +54,7 @@
 [data-th=noel] nav button:not(.on){color:#b9c9c0}
 [data-th=noel] .lens{background:radial-gradient(130% 150% at 28% -10%,rgba(255,255,255,.45),rgba(255,255,255,.1) 52%,rgba(255,255,255,.17)),linear-gradient(135deg,rgba(239,68,68,.34),rgba(22,163,74,.3))}
 
+@media(min-width:900px){.noel-hills{height:min(26vh,260px);opacity:.5}[data-th=noel] nav{top:46px}[data-th=noel] main{padding-top:calc(var(--sat) + 134px)}}
 [data-anim="0"] .sleigh{display:none}
 @media(prefers-reduced-motion:reduce){.sleigh{display:none}}
 @media print{#noel{display:none!important}}

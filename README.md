@@ -14,6 +14,7 @@ Les données restent sur ton appareil (`localStorage`).
 - **Historique** : liste filtrable (semaine, mois, recherche par date), calendrier mensuel, vue par semaine, solde détaillé, modification et suppression avec confirmation.
 - **Boutique de thèmes** : 10 thèmes gratuits (dont un thème Noël animé : père Noël, sapin illuminé, guirlande, aurore, chalet, traîneau qui traverse l'écran, compte à rebours), couleur d'accent libre, effets de fond (neige, étoiles, pétales), arrondi, police, animations réduites.
 - **Liquid Glass** : barre de navigation en verre avec bulle qui glisse sous l'onglet actif (on peut faire glisser le doigt d'un onglet à l'autre), cartes et fenêtres translucides.
+- **Version ordinateur** (écran large) : barre en verre centrée en haut, accueil et saisie en deux colonnes. Raccourcis clavier : `1` à `4` pour les onglets, `P` pour pointer.
 - **Gestes et haptique** : balayer une journée vers la gauche la supprime, vers la droite la modifie ; les pages glissent entre les onglets ; petits retours haptiques (iOS 17.4+, désactivables dans Réglages).
 - **Application hors ligne** : installable, icône dédiée, fonctionne sans connexion (service worker).
 - **Données** : export CSV, sauvegarde et restauration JSON, export PDF.

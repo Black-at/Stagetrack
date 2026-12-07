@@ -1,7 +1,7 @@
 /* StageTrack — service worker : fonctionne hors ligne.
    Stratégie « réseau d'abord » (3 s max) puis cache : les mises à jour arrivent seules,
    et l'appli s'ouvre quand même sans connexion. Change VERSION pour forcer un nouveau cache. */
-const VERSION = 'stagetrack-v2';
+const VERSION = 'stagetrack-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'noel.css', 'script.js', 'noel.js', 'icons.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

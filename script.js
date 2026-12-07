@@ -21,8 +21,8 @@ function haptic(kind) {
   if (S && S.settings && !S.settings.haptic) return;
   try {
     if (navigator.vibrate && !/iPhone|iPad/.test(navigator.userAgent)) return navigator.vibrate(kind === 'success' ? [12, 40, 18] : 9);
-    if (!hpL) { const w = document.createElement('div'); w.className = 'hp'; w.innerHTML = '<input type="checkbox" switch id="hp"><label for="hp"></label>'; document.body.append(w); hpL = w.querySelector('label'); }
-    hpL.click(); if (kind === 'success') setTimeout(() => hpL.click(), 75);
+    if (!hpL) { const w = document.createElement('div'); w.className = 'hp'; w.innerHTML = '<input type="checkbox" switch id="hp" tabindex="-1"><label for="hp"></label>'; document.body.append(w); hpL = w.querySelector('label'); }
+    hpL.click(); hpL.control && hpL.control.blur(); if (kind === 'success') setTimeout(() => hpL.click(), 75);
   } catch (e) { }
 }
 
@@ -168,7 +168,7 @@ function vHome() {
     wm = st.range(w[0], w[1]).reduce((a, r) => a + r.c.worked, 0), goal = S.settings.weekly, pc = goal ? Math.round(wm * 100 / goal) : 0;
   const rec = st.rows.slice().reverse().slice(0, 5);
   return `<div class="page"><h1>Bonjour</h1><p class="sub">${S.settings.company ? esc(S.settings.company) + ', ' : ''}${dl(t)}</p>
-  ${S.settings.theme === 'noel' && window.Noel ? Noel.banner() : ''}
+  <div class="cols"><div class="col">${S.settings.theme === 'noel' && window.Noel ? Noel.banner() : ''}
   <div class="card hero"><div class="between"><span class="lbl">Aujourd’hui</span><span class="badge ${cl}">${lbl}</span></div>
   <div class="big" ${c.ok ? `data-n="${c.worked}"` : lv ? 'id="live"' : ''}>${c.ok ? fd(c.worked) : lv ? lv.big : '— h —'}</div>${lv && !c.ok ? `<div class="set" id="liveSub">${lv.sub}</div>` : ''}
   <div class="kv"><div><div class="lbl">Début</div><div class="val">${ft(d.a)}</div></div><div><div class="lbl">Fin</div><div class="val">${ft(d.e)}</div></div>
@@ -178,20 +178,20 @@ ${new Date().getMonth() === 11 && S.settings.theme !== 'noel' ? '<button class="
   ${(m => m ? `<div class="card" style="margin-top:12px"><div class="between"><span class="lbl">Ton stage</span><span class="badge">${m.pc} %</span></div><p style="margin:8px 0 0;font-weight:600;line-height:1.4">${m.txt}</p><div class="bar"><i style="width:${m.pc}%"></i></div><span class="set">${m.sub}</span></div>` : '')(motiv())}
   <h2>Cette semaine</h2><div class="card"><div class="between"><b>${fd(wm)} <span class="neu">/ ${fd(goal)}</span></b><span class="badge">${pc} %</span></div>
   <div class="bar"><i style="width:${Math.min(100, pc)}%"></i></div></div>
-  <h2>Statistiques</h2><div class="grid">
+  </div><div class="col"><h2 class="first">Statistiques</h2><div class="grid">
   <div class="card"><div class="lbl">Heures travaillées</div><div class="val">${fd(st.worked)}</div></div>
   <div class="card"><div class="lbl">Moyenne par jour</div><div class="val">${fd(st.avg)}</div></div>
   <div class="card"><div class="lbl">Heures supplémentaires</div><div class="val pos">${fd(st.over)}</div></div>
   <div class="card"><div class="lbl">À récupérer (disponible)</div><div class="val ${bc(st.bal)}">${fd(st.bal, 1)}</div></div>
   <div class="card"><div class="lbl">Déjà récupérées</div><div class="val">${fd(st.rec)}</div></div>
   <div class="card"><div class="lbl">Journées enregistrées</div><div class="val">${st.n}</div></div></div>
-  <h2>Dernières journées</h2>${rec.length ? rec.map(row).join('') : `<div class="card">${empty('Aucune journée', 'Ajoutez votre première journée depuis l’onglet Saisie.')}</div>`}</div>`;
+  <h2>Dernières journées</h2>${rec.length ? rec.map(row).join('') : `<div class="card">${empty('Aucune journée', 'Ajoutez votre première journée depuis l’onglet Saisie.')}</div>`}</div></div></div>`;
 }
 
 function vEntry() {
   const k = editDate || todayISO(), d = S.days[k] || { ...S.settings.sched }, adj = parseInt(d.adj) || 0, T = (id, l, v, c = '') => `<label class="f ${c}">${l}<input type="text" autocomplete="off" data-t id="f-${id}" placeholder="09:30" value="${v || ''}"></label>`;
   return `<div class="page"><h1>Saisie</h1><p class="sub">${S.days[k] ? 'Modification d’une journée' : 'Nouvelle journée'}</p>
-  <div class="card ${d.type === 'rec' ? 'isrec' : ''}" id="ecard"><label class="f">Date<input type="date" id="f-date" value="${k}"></label>
+  <div class="cols"><div class="col"><div class="card ${d.type === 'rec' ? 'isrec' : ''}" id="ecard"><label class="f">Date<input type="date" id="f-date" value="${k}"></label>
   <label class="f">Type de journée<select id="f-type"><option value="">Journée normale</option><option value="rec" ${d.type === 'rec' ? 'selected' : ''}>Récupération (heures déduites du solde)</option></select></label>
   <button class="btn sm full" type="button" data-act="tpl" style="margin-bottom:14px"><i data-lucide="sparkles"></i>Appliquer la journée type</button>
   <div class="two">${T('a', 'Arrivée', d.a)}${T('bs', 'Départ en pause', d.bs, 'pf')}${T('be', 'Retour de pause', d.be, 'pf')}${T('e', 'Départ du stage', d.e)}</div>
@@ -199,8 +199,8 @@ function vEntry() {
   <div class="two"><label class="f">Type<select id="f-sign"><option value="1">Crédit (+)</option><option value="-1" ${adj < 0 ? 'selected' : ''}>Débit (−)</option></select></label>
   <label class="f">Minutes<input type="number" id="f-adj" min="0" step="1" inputmode="numeric" placeholder="0" value="${adj ? Math.abs(adj) : ''}"></label></div>
   <label class="f">Commentaire<textarea id="f-note" rows="2">${esc(d.note)}</textarea></label></div>
-  <h2>Calcul instantané</h2><div class="card" id="prev"></div>
-  <div class="row" style="margin-top:14px"><button class="btn main" data-act="save"><i data-lucide="check"></i>Enregistrer</button>${S.days[k] ? '<button class="btn danger" data-act="delday" data-k="' + k + '"><i data-lucide="trash-2"></i>Supprimer</button>' : ''}</div></div>`;
+  </div><div class="col"><h2 class="first">Calcul instantané</h2><div class="card" id="prev"></div>
+  <div class="row" style="margin-top:14px"><button class="btn main" data-act="save"><i data-lucide="check"></i>Enregistrer</button>${S.days[k] ? '<button class="btn danger" data-act="delday" data-k="' + k + '"><i data-lucide="trash-2"></i>Supprimer</button>' : ''}</div></div></div></div>`;
 }
 const readForm = () => { const g = i => $('#f-' + i).value, tg = i => g(i).trim() ? (norm(g(i)) ?? 'xx') : ''; return { type: g('type'), date: g('date'), a: tg('a'), bs: g('type') === 'rec' ? '' : tg('bs'), be: g('type') === 'rec' ? '' : tg('be'), e: tg('e'), adj: (+g('sign')) * Math.max(0, parseInt(g('adj')) || 0), note: g('note').trim() }; };
 function updatePrev() {
@@ -400,7 +400,8 @@ function importJSON(txt) {
 const V = { wizard: vWizard, shop: vShop, home: vHome, entry: vEntry, history: vHist, settings: vSet };
 function render() {
   document.querySelectorAll('#nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === (page === 'wizard' || page === 'shop' ? 'settings' : page)));
-  $('#view').innerHTML = V[page](); if (pendDir) { const pg = $('#view > .page'); if (pg && S.settings.anim) pg.classList.add('slide-' + pendDir); pendDir = null; }
+  $('#view').innerHTML = V[page](); const pg = $('#view > .page'); if (pg) pg.classList.toggle('wide', page === 'home' || page === 'entry');
+  if (pendDir) { if (pg && S.settings.anim) pg.classList.add('slide-' + pendDir); pendDir = null; }
   if (window.lucide) lucide.createIcons(); if (page === 'entry') updatePrev(); syncLens();
   document.querySelectorAll('[data-n]').forEach(el => { if (!S.settings.anim) return; const n = +el.dataset.n, sg = !!el.dataset.s, t0 = performance.now();
     const f = t => { const p = Math.min(1, (t - t0) / 700); el.textContent = fd(Math.round(n * (1 - Math.pow(1 - p, 3))), sg); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
@@ -522,6 +523,13 @@ document.addEventListener('touchend', swEnd); document.addEventListener('touchca
     if (m && b) { e.preventDefault(); swBlock = Date.now() + 400; if (b.dataset.go === 'entry') editDate = null; haptic(); go(b.dataset.go); } else syncLens(); }, { passive: false });
   nav.addEventListener('touchcancel', () => { nav.classList.remove('press'); nd = null; syncLens(); });
 })();
+
+/* ───────── Raccourcis clavier (ordinateur) : 1 à 4 = onglets, P = pointer ───────── */
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('#dlg').open) return;
+  const i = '1234'.indexOf(e.key); if (i >= 0) { if (ORDER[i] === 'entry') editDate = null; return go(ORDER[i]); }
+  if ((e.key === 'p' || e.key === 'P') && page === 'home') punch();
+});
 
 /* ───────── Application installable et hors ligne ───────── */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
