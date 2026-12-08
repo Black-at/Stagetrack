@@ -11,7 +11,7 @@ Les données restent sur ton appareil (`localStorage`).
 - **Accueil** : temps travaillé aujourd'hui, solde, progression de la semaine, statistiques, dernières journées, phrase de motivation quotidienne selon l'avancement du stage.
 - **Saisie** : calcul instantané pendant la saisie, bouton « journée type », heures tapées librement (`9`, `930`, `9h30`, `9:30`).
 - **Récupération** : une journée de type « Récupération » (arrivée et départ seulement) retire les heures manquantes de ton crédit.
-- **Historique** : liste filtrable (semaine, mois, recherche par date), calendrier mensuel, vue par semaine, solde détaillé, modification et suppression avec confirmation.
+- **Historique** : liste filtrable (semaine, mois, recherche par date, filtres rapides : incomplètes, solde positif ou négatif, récupération, avec journal) avec un résumé de la sélection (nombre de journées, heures travaillées, solde), calendrier mensuel, vue par semaine, solde détaillé, modification et suppression avec confirmation, puis bouton « Annuler » pendant quelques secondes.
 - **Journal de bord** : une note par jour (tâches réalisées, ce que tu as appris, remarques, humeur), enregistrée automatiquement pendant la frappe, avec recherche. Export **PDF**, **texte**, **Markdown** ou copie dans le presse-papiers, prêt pour le rapport de stage.
 - **Graphiques** (Historique > Stats) : heures par semaine avec l'objectif, évolution du solde cumulé, jours les plus longs, moyenne par jour de la semaine, humeur du journal. Touche une barre pour le détail.
 - **Succès et séries** : série de jours d'affilée (les week-ends ne la cassent pas), 14 badges (premier pas, 3/5/10 jours d'affilée, semaine complète, mi-parcours, 100 heures, journal…). Certains débloquent des **décors** et des **effets** dans la boutique. Code secret : taper `win` (n'importe où sur ordinateur, ou dans le champ « Code secret » en bas de la page Succès) débloque tous les succès.
@@ -21,7 +21,7 @@ Les données restent sur ton appareil (`localStorage`).
 - **Version ordinateur** (écran large) : barre en verre centrée en haut, accueil, saisie et journal en deux colonnes. Raccourcis clavier : `1` à `5` pour les onglets, `P` pour pointer.
 - **Gestes et haptique** : balayer une journée vers la gauche la supprime, vers la droite la modifie ; les pages glissent entre les onglets ; petits retours haptiques (iOS 17.4+, désactivables dans Réglages).
 - **Application hors ligne** : installable, icône dédiée, fonctionne sans connexion (service worker).
-- **Données** : export CSV, sauvegarde et restauration JSON, export PDF.
+- **Données** : export CSV, sauvegarde et restauration JSON, export PDF. Réglages affiche la date de la dernière sauvegarde JSON ; un rappel (au plus une fois par semaine) propose d'en faire une quand elle date de plus de 14 jours. L'appli demande au navigateur un **stockage persistant** pour limiter le risque d'effacement automatique.
 
 ## Installation (GitHub Pages)
 
@@ -94,6 +94,16 @@ icons/                icônes de l'application
 ## Tests de calcul
 
 Ouvre la page avec `#tests` à la fin de l'adresse, ou lance `StageTrackTests()` dans la console du navigateur. Les résultats détaillés s'affichent dans la console.
+
+## iPhone : barre de navigation et clavier
+
+Sur iPhone, le clavier ne redimensionne pas la page : Safari fait défiler la page sous l'écran visible. Si la page raccourcit pendant la saisie (recherche ou filtre de l'Historique), WebKit gardait un décalage impossible et la barre de navigation restait dessinée trop haut après la fermeture du clavier. Désormais :
+
+- la page fait toujours au moins la hauteur de l'écran (`min-height: 100lvh`) ;
+- pendant la saisie au clavier, la barre glisse hors de l'écran (classe `kb` sur `<html>`, détectée avec `visualViewport`) ;
+- à la fermeture du clavier, au changement de sous-onglet, à la rotation et au retour dans l'appli, le défilement est recalé.
+
+Pour vérifier sur iPhone (Safari **et** appli de l'écran d'accueil) : Historique > Journées, défiler, taper `zzz` dans la recherche (aucun résultat), fermer le clavier avec « OK » : la barre doit revenir en bas. Refaire avec le choix du mois, en passant de Journées à Calendrier après avoir défilé, et en tournant l'écran.
 
 ## Limites connues
 

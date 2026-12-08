@@ -77,7 +77,7 @@ function calc(d, o) {
 /* ───────── Données et sauvegarde ───────── */
 const DEF_STAGE = { company: '', tutor: '', start: '', end: '', daily: 420, weekly: 2100, sched: { a: '09:00', bs: '12:00', be: '14:30', e: '18:30' } };
 const STAGE_KEYS = Object.keys(DEF_STAGE);
-const DEF = { v: 2, settings: { ...DEF_STAGE, weekStart: 1, theme: 'dark', accent: '#8B5CF6', anim: true, fx: 'none', decor: 'auto', radius: 'm', font: 'sans', stageSet: false, h24: true, haptic: true },
+const DEF = { v: 2, settings: { ...DEF_STAGE, weekStart: 1, theme: 'dark', accent: '#8B5CF6', anim: true, fx: 'none', decor: 'auto', radius: 'm', font: 'sans', stageSet: false, h24: true, haptic: true, lastBackup: '', nagAt: '' },
   days: {}, journal: {}, archives: [], ach: {}, tried: [] };
 const fresh = () => JSON.parse(JSON.stringify(DEF));
 
@@ -114,6 +114,7 @@ function migrate(r, strict) {
   if (!had) { if (s.daily === 450) s.daily = 420; if (s.weekly === 2250) s.weekly = 2100; } /* migration vers la convention */
   Object.assign(s, cleanStage(s)); if (s.end && s.start && s.end < s.start) s.end = '';
   if (!/^#[0-9a-f]{6}$/i.test(s.accent)) s.accent = DEF.settings.accent;
+  ['lastBackup', 'nagAt'].forEach(k => { if (!okDate(s[k])) s[k] = ''; });
   const days = strict ? cleanDays(r.days) : (r.days && typeof r.days === 'object' ? r.days : {});
   const journal = cleanJournal(r.journal);
   s.stageSet = !!(s.stageSet || Object.keys(days).length || Object.keys(journal).length || s.company);
@@ -272,7 +273,7 @@ function checkAch(silent) {
 }
 
 /* ───────── Vues ───────── */
-let page = S.settings.stageSet ? 'home' : 'wizard', sub = 'list', calM = new Date(), selDay = null, editDate = null, q = '', per = 'all', asc = false, openId = null;
+let page = S.settings.stageSet ? 'home' : 'wizard', sub = 'list', calM = new Date(), selDay = null, editDate = null, q = '', per = 'all', kind = 'all', asc = false, openId = null;
 let wizMode = S.settings.stageSet ? 'edit' : 'new', shopCat = 'all', jDate = todayISO(), jq = '';
 const statusLbl = c => c.ok ? [c.rec ? 'Récupération' : 'Journée terminée', ''] : c.state === 'run' ? ['Journée en cours', ''] : ['Non renseignée', 'neu'];
 const MOODS = [['😫', 'Difficile'], ['😕', 'Bof'], ['😐', 'Correct'], ['🙂', 'Bien'], ['🤩', 'Super']];
@@ -436,22 +437,33 @@ function saveDay() {
   if (save()) { editDate = null; toast('Journée enregistrée.'); go('home'); }
 }
 
+/* Filtres rapides de l'Historique : [clé, libellé, test sur une ligne { k, d, c }] */
+const KINDS = [['all', 'Toutes', () => true], ['inc', 'Incomplètes', x => !x.c.ok], ['pos', 'Solde +', x => x.c.ok && x.c.bal > 0], ['neg', 'Solde −', x => x.c.ok && x.c.bal < 0],
+  ['rec', 'Récup', x => x.d.type === 'rec'], ['jour', 'Avec journal', x => !!S.journal[x.k]]];
 function filtered() {
   let r = stats().rows;
   if (per === 'week') { const w = weekR(); r = r.filter(x => x.k >= w[0] && x.k <= w[1]); } else if (per !== 'all') r = r.filter(x => x.k.startsWith(per));
+  const K = KINDS.find(x => x[0] === kind); if (K) r = r.filter(K[2]);
   if (q.trim()) { const s = q.trim().toLowerCase(); r = r.filter(x => x.k.includes(s) || dl(x.k, { day: 'numeric', month: 'long', year: 'numeric' }).toLowerCase().includes(s) || dl(x.k, { day: '2-digit', month: '2-digit', year: 'numeric' }).includes(s)); }
   return r.slice().sort((a, b) => (a.k < b.k ? -1 : 1) * (asc ? 1 : -1));
 }
 function listHtml() {
   const r = filtered(); if (!r.length) return empty('Aucune journée', Object.keys(S.days).length ? 'Aucun résultat pour ce filtre.' : 'Tes journées apparaîtront ici.');
-  return r.map(x => row(x) + (openId === x.k ? detail(x.k) : '')).join('');
+  return lsum(r) + r.map(x => row(x) + (openId === x.k ? detail(x.k) : '')).join('');
+}
+/* Résumé de la sélection : affiché seulement quand un filtre est actif */
+function lsum(r) {
+  if (per === 'all' && kind === 'all' && !q.trim()) return '';
+  const ok = r.filter(x => x.c.ok), w = ok.reduce((t, x) => t + x.c.worked, 0), b = ok.reduce((t, x) => t + x.c.bal, 0);
+  return `<div class="lsum" role="status"><span><b>${plural(r.length, 'journée')}</b>${ok.length < r.length ? ` · ${r.length - ok.length} incomplète${r.length - ok.length > 1 ? 's' : ''}` : ''}</span>${ok.length ? `<span><b>${fd(w)}</b> travaillées · solde <span class="${bc(b)}">${fd(b, 1)}</span></span>` : ''}</div>`;
 }
 function vList() {
   const months = [...new Set(Object.keys(S.days).map(k => k.slice(0, 7)))].sort().reverse();
   if (per !== 'all' && per !== 'week' && !months.includes(per)) per = 'all'; /* le mois filtré n'existe plus (journées supprimées) */
-  return `<div class="filters"><input type="search" id="q" placeholder="Rechercher une date (03/12, décembre…)" value="${esc(q)}"><button class="btn" data-act="sort" aria-label="Inverser le tri"><i data-lucide="arrow-up-down"></i></button></div>
+  const chips = KINDS.map(([k, l]) => `<button class="chip ${kind === k ? 'on' : ''}" data-act="kind" data-k="${k}" aria-pressed="${kind === k}">${l}</button>`).join('');
+  return `<div class="filters"><input type="search" id="q" placeholder="Rechercher une date (03/12, décembre…)" value="${esc(q)}" enterkeyhint="search"><button class="btn" data-act="sort" aria-label="Inverser le tri"><i data-lucide="arrow-up-down"></i></button></div>
   <select id="per" style="margin:0 0 12px"><option value="all">Toutes les journées</option><option value="week" ${per === 'week' ? 'selected' : ''}>Cette semaine</option>
-  ${months.map(m => `<option value="${m}" ${per === m ? 'selected' : ''}>${dl(m + '-01', { month: 'long', year: 'numeric' })}</option>`).join('')}</select><div id="list">${listHtml()}</div>`;
+  ${months.map(m => `<option value="${m}" ${per === m ? 'selected' : ''}>${dl(m + '-01', { month: 'long', year: 'numeric' })}</option>`).join('')}</select><div class="chips hchips" aria-label="Filtres rapides">${chips}</div><div id="list">${listHtml()}</div>`;
 }
 function vCal() {
   const y = calM.getFullYear(), m = calM.getMonth(), off = (new Date(y, m, 1).getDay() - S.settings.weekStart + 7) % 7, n = new Date(y, m + 1, 0).getDate(), t = todayISO();
@@ -631,7 +643,7 @@ function archiveCurrent() {
   const c = cur(); let done = false;
   if (S.settings.stageSet && hasContent(c)) { const st = {}; STAGE_KEYS.forEach(k => st[k] = JSON.parse(JSON.stringify(S.settings[k]))); S.archives.unshift({ id: rid(), archivedAt: todayISO(), settings: st, days: S.days, journal: S.journal }); done = true; }
   S.days = {}; S.journal = {}; Object.assign(S.settings, { company: '', tutor: '', start: '', end: '', stageSet: false });
-  openId = selDay = editDate = null; per = 'all'; jDate = todayISO(); return done;
+  openId = selDay = editDate = null; per = kind = 'all'; jDate = todayISO(); return done;
 }
 function stageSummary(ctx) {
   const st = stats(ctx), s = ctx.settings, jn = Object.keys(ctx.journal || {}).length;
@@ -723,7 +735,8 @@ function vSet() {
   <h2>Données</h2><div class="card"><div class="row"><button class="btn main" data-act="pdf"><i data-lucide="file-text"></i>Rapport d’heures PDF</button><button class="btn" data-act="jx" data-k="pdf"><i data-lucide="notebook-pen"></i>Journal PDF</button></div>
   <div class="row" style="margin-top:10px"><button class="btn" data-act="csv"><i data-lucide="file-spreadsheet"></i>Export CSV</button><button class="btn" data-act="json"><i data-lucide="download"></i>Sauvegarde JSON</button></div>
   <div class="row" style="margin-top:10px"><button class="btn" data-act="imp"><i data-lucide="upload"></i>Restaurer un JSON</button><button class="btn danger" data-act="reset"><i data-lucide="trash-2"></i>Tout effacer</button></div>
-  <p class="set" style="margin-top:12px">Les données restent sur cet appareil. La sauvegarde JSON contient tout : stages archivés, journal et succès. Pensez à l’exporter régulièrement.</p></div></div>`;
+  <p class="set" style="margin-top:12px">Dernière sauvegarde JSON : <b class="${backupAge() === null || backupAge() >= 14 ? 'neg' : 'pos'}">${backupLbl()}</b><span id="persist"></span></p>
+  <p class="set" style="margin-top:6px">Les données restent sur cet appareil. La sauvegarde JSON contient tout : stages archivés, journal et succès. Pensez à l’exporter régulièrement.</p></div></div>`;
 }
 
 /* ───────── Application du thème ───────── */
@@ -847,14 +860,24 @@ function exportPDF(ctx = cur()) {
   <h3>Détail des journées</h3><table><tr><th>Date</th><th>Arrivée</th><th>Pause</th><th>Retour</th><th>Départ</th><th>Travaillé</th><th>Solde</th><th>Note</th></tr>${st.rows.map(day).join('')}</table>`;
   setTimeout(() => window.print(), 150);
 }
-function exportJSON() { download('stagetrack-sauvegarde-' + todayISO() + '.json', JSON.stringify(S, null, 2), 'application/json'); toast('Sauvegarde JSON prête.'); }
+function exportJSON() { S.settings.lastBackup = todayISO(); persist(); download('stagetrack-sauvegarde-' + todayISO() + '.json', JSON.stringify(S, null, 2), 'application/json'); toast('Sauvegarde JSON prête.'); if (page === 'settings') render(); }
+/* Âge de la dernière sauvegarde JSON, en jours (null si jamais) */
+const backupAge = () => S.settings.lastBackup ? Math.round((pd(todayISO()) - pd(S.settings.lastBackup)) / 864e5) : null;
+function backupLbl() { const a = backupAge(); return a === null ? 'jamais' : a === 0 ? 'aujourd’hui' : a === 1 ? 'hier' : 'il y a ' + a + ' jours'; }
+/* Rappel : au plus une fois par semaine, dès qu'il y a quelque chose à perdre et que la dernière sauvegarde date de plus de 14 jours */
+function backupNag() {
+  const s = S.settings, n = Object.keys(S.days).length + Object.keys(S.journal).length, a = backupAge();
+  if (n < 5 || (a !== null && a < 14) || (s.nagAt && (pd(todayISO()) - pd(s.nagAt)) / 864e5 < 7)) return;
+  s.nagAt = todayISO(); persist();
+  toast(a === null ? 'Tes données ne sont que sur cet appareil : fais une première sauvegarde.' : 'Dernière sauvegarde ' + backupLbl() + '.', '', { label: 'Sauvegarder', fn: exportJSON });
+}
 function importJSON(txt) {
   let o; try { o = JSON.parse(txt); } catch (e) { return toast('Fichier illisible : ce n’est pas un JSON valide.', 'err'); }
   if (!o || typeof o !== 'object') return toast('Sauvegarde invalide.', 'err');
   let n; try { n = migrate(o, true); } catch (msg) { return toast('Sauvegarde invalide : ' + msg + '.', 'err'); }
   const nd = Object.keys(n.days).length, nj = Object.keys(n.journal).length, na = n.archives.length;
   ask(`Remplacer vos données actuelles par cette sauvegarde (${plural(nd, 'journée')}, ${plural(nj, 'entrée')} de journal${na ? ', ' + na + (na > 1 ? ' stages archivés' : ' stage archivé') : ''}) ?`, 'Restaurer').then(ok => {
-    if (!ok) return; S = n; page = S.settings.stageSet ? 'home' : 'wizard'; wizMode = S.settings.stageSet ? 'edit' : 'new'; openId = selDay = editDate = null; per = 'all'; jDate = todayISO();
+    if (!ok) return; S = n; page = S.settings.stageSet ? 'home' : 'wizard'; wizMode = S.settings.stageSet ? 'edit' : 'new'; openId = selDay = editDate = null; per = kind = 'all'; jDate = todayISO();
     save(); applyTheme(); render(); toast('Sauvegarde restaurée.');
   });
 }
@@ -868,7 +891,7 @@ function render() {
   const still = lastPage === page && !pendDir; lastPage = page;
   $('#view').innerHTML = V[page](); const pg = $('#view > .page'); if (pg) { pg.classList.toggle('wide', page === 'home' || page === 'entry' || page === 'journal'); pg.classList.toggle('still', still); }
   if (pendDir) { if (pg && S.settings.anim) pg.classList.add('slide-' + pendDir); pendDir = null; }
-  if (window.lucide) lucide.createIcons(); if (page === 'entry') updatePrev(); syncLens();
+  if (window.lucide) lucide.createIcons(); if (page === 'entry') updatePrev(); if (page === 'settings') showPersist(); syncLens();
   if (!still) document.querySelectorAll('[data-n]').forEach(el => { if (!S.settings.anim) return; const n = +el.dataset.n, sg = !!el.dataset.s, t0 = performance.now();
     const f = t => { const p = Math.min(1, (t - t0) / 700); el.textContent = fd(Math.round(n * (1 - Math.pow(1 - p, 3))), sg); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
 }
@@ -892,7 +915,9 @@ function renderList() { $('#list').innerHTML = listHtml(); if (window.lucide) lu
 let swBlock = 0;
 async function delDay(k) {
   if (!(await ask('Supprimer définitivement cette journée ? Le journal de ce jour est conservé.'))) return false;
-  delete S.days[k]; openId = null; if (selDay === k) selDay = null; editDate = null; save(); haptic('success'); toast('Journée supprimée.'); page === 'entry' ? go('history') : render(); return true;
+  const old = S.days[k], D = S.days; delete S.days[k]; openId = null; if (selDay === k) selDay = null; editDate = null; save(); haptic('success');
+  toast('Journée supprimée.', '', { label: 'Annuler', fn: () => { if (S.days !== D || S.days[k]) return toast('Impossible d’annuler : les données ont changé.', 'err'); S.days[k] = old; save(); render(); toast('Journée restaurée.'); } });
+  page === 'entry' ? go('history') : render(); return true;
 }
 const findArch = id => S.archives.find(a => a.id === id);
 document.addEventListener('click', async e => {
@@ -907,8 +932,9 @@ document.addEventListener('click', async e => {
     case 'delday': await delDay(k); break;
     case 'punch': punch(); break;
     case 'unpunch': unpunch(); break;
-    case 'seg': sub = k; render(); break;
+    case 'seg': sub = k; render(); settleViewport(); break;
     case 'sort': asc = !asc; renderList(); break;
+    case 'kind': kind = k; openId = null; document.querySelectorAll('[data-act=kind]').forEach(x => { x.classList.toggle('on', x.dataset.k === k); x.setAttribute('aria-pressed', x.dataset.k === k); }); renderList(); break;
     case 'calday': selDay = k; render(); break;
     case 'pm': calM = new Date(calM.getFullYear(), calM.getMonth() - 1, 1); selDay = null; render(); break;
     case 'nm': calM = new Date(calM.getFullYear(), calM.getMonth() + 1, 1); selDay = null; render(); break;
@@ -958,7 +984,7 @@ document.addEventListener('click', async e => {
     case 'json': exportJSON(); break;
     case 'imp': $('#file').value = ''; $('#file').click(); break;
     case 'reset': if (await ask('Effacer toutes les données (stage, journal, stages archivés, succès) et réinitialiser les réglages ? Cette action est irréversible.') && await ask('Dernière confirmation : tout supprimer ?')) {
-      clearTimeout(jT); jT = null; S = fresh(); page = 'wizard'; wizMode = 'new'; openId = selDay = editDate = null; per = 'all'; jDate = todayISO(); persist(); applyTheme(); render(); toast('Données effacées.'); } break;
+      clearTimeout(jT); jT = null; S = fresh(); page = 'wizard'; wizMode = 'new'; openId = selDay = editDate = null; per = kind = 'all'; jDate = todayISO(); persist(); applyTheme(); render(); toast('Données effacées.'); } break;
   }
 });
 document.addEventListener('input', e => {
@@ -1070,6 +1096,41 @@ achReady = true; checkAch(true);
 if (location.hash === '#tests') StageTrackTests();
 /* Sur iPhone, « resize » se déclenche quand la barre d'adresse se replie : on ne relance les effets que si la largeur change */
 let lastW = innerWidth;
-addEventListener('resize', () => { syncLens(true); if (Math.abs(innerWidth - lastW) > 30) { lastW = innerWidth; fx(fxOf()); if (window.Noel) Noel.sync(S.settings.theme === 'noel'); } });
+addEventListener('resize', () => { syncLens(true); if (Math.abs(innerWidth - lastW) > 30) { lastW = innerWidth; fx(fxOf()); if (window.Noel) Noel.sync(S.settings.theme === 'noel'); settleViewport(); } });
+
+/* ───────── iOS Safari : barre fixe et clavier virtuel ─────────
+   Sur iPhone, le clavier ne redimensionne pas la page : Safari fait défiler la fenêtre de mise en page sous
+   l'écran visible. Si la page raccourcit pendant la saisie (recherche ou filtre de l'Historique), WebKit garde
+   ce décalage devenu impossible et la barre fixe reste dessinée trop haut après la fermeture du clavier.
+   Pendant la saisie, la barre glisse hors de l'écran (classe .kb) ; à la fermeture, on recale le défilement. */
+function settleViewport() {
+  const max = Math.max(0, document.documentElement.scrollHeight - innerHeight), y = Math.min(Math.max(0, Math.round(scrollY)), max);
+  scrollTo(0, y > 0 ? y - 1 : y + 1); requestAnimationFrame(() => scrollTo(0, y)); /* micro-défilement : WebKit recalcule les éléments fixes */
+}
+(() => {
+  if (!matchMedia('(pointer:coarse)').matches) return; /* ordinateur : pas de clavier virtuel */
+  const vv = window.visualViewport, root = document.documentElement;
+  const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !/^(checkbox|radio|range|color|file|button|submit|reset)$/.test(a.type))); };
+  let full = vv ? vv.height : innerHeight, w = innerWidth, kb = false, t = null;
+  const set = on => { if (on === kb) return; kb = on; root.classList.toggle('kb', on); clearTimeout(t); if (!on) t = setTimeout(settleViewport, 80); };
+  const check = () => {
+    if (!vv) return set(typing());
+    if (innerWidth !== w) { w = innerWidth; if (!typing()) full = vv.height; } /* rotation */
+    if (!typing()) { if (vv.scale <= 1.01) full = vv.height; return set(false); }
+    set(full - vv.height > 120); /* le clavier (ou le sélecteur) occupe le bas de l'écran */
+  };
+  if (vv) vv.addEventListener('resize', check);
+  document.addEventListener('focusin', () => setTimeout(check, 50));
+  document.addEventListener('focusout', () => setTimeout(check, 50));
+  /* retour dans l'appli (PWA reprise en arrière-plan) ou page restaurée depuis le cache : on recale aussi */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(settleViewport, 120); });
+  addEventListener('pageshow', e => { if (e.persisted) settleViewport(); });
+})();
+
+/* ───────── Stockage persistant : demande au navigateur de ne pas effacer les données de lui-même ───────── */
+let persisted = null;
+if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || (S.settings.stageSet ? navigator.storage.persist() : false)).then(p => { persisted = !!p; if (page === 'settings') showPersist(); }).catch(() => { });
+function showPersist() { const el = $('#persist'); if (el && persisted !== null) el.textContent = persisted ? ' · stockage protégé par le navigateur' : ' · stockage non garanti par le navigateur'; }
+setTimeout(backupNag, 2500);
 addEventListener('load', () => syncLens(true));
 setTimeout(() => $('#intro')?.remove?.(), S.settings.anim && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 1700 : 50);
