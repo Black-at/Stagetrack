@@ -3,9 +3,10 @@
 [data-theme=light]{--bg:#f3f1fb;--fg:#17142b;--mut:#67647f;--card:rgba(255,255,255,.72);--bd:color-mix(in srgb,var(--ac) 25%,transparent);--sh:0 10px 30px rgba(80,60,140,.12);--nav:rgba(255,255,255,.8)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{min-height:100%}html,body{overflow-x:clip}
+@supports not (overflow:clip){html,body{overflow-x:hidden}} /* iOS < 16 : sans « clip », un débordement horizontal décale toute la page, barre fixe comprise */
 body{font-family:var(--font,"SF Pro Display",-apple-system,"Inter","Segoe UI",system-ui,sans-serif);color:var(--fg);background:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--ac) 28%,transparent),transparent 60%),radial-gradient(700px 400px at -10% 30%,color-mix(in srgb,var(--g2) 18%,transparent),transparent 60%),var(--bg);background-attachment:fixed;-webkit-font-smoothing:antialiased}
 i[data-lucide],svg.lucide{width:20px;height:20px;stroke-width:1.9}
-main{padding:calc(var(--sat) + 18px) 16px calc(var(--sab) + 110px);max-width:640px;margin:auto}
+main{padding:calc(var(--sat) + 18px) 16px calc(var(--sab) + 110px);max-width:640px;margin:auto;min-height:100vh;min-height:100lvh} /* la page ne devient jamais plus courte que l'écran (calendrier, filtre sans résultat) : Safari iOS ne garde plus de défilement périmé */
 .page>*{animation:in .5s cubic-bezier(.2,.8,.2,1) both}.page>:nth-child(2){animation-delay:.05s}.page>:nth-child(3){animation-delay:.1s}.page>:nth-child(4){animation-delay:.15s}.page>:nth-child(n+5){animation-delay:.2s}
 @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 h1{font-size:30px;letter-spacing:-.03em;font-weight:700;margin:6px 2px 4px}
@@ -353,3 +354,16 @@ h2.step{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--fg);m
 @keyframes wob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.08)}}
 
 .code{display:flex;gap:8px;align-items:center}.code input{margin:0;min-height:44px;flex:1}.code .btn{flex:none}
+
+/* ═════════ iOS Safari : barre fixe et clavier virtuel ═════════
+   Pendant la saisie au clavier (classe .kb posée par script.js), la barre glisse hors de l'écran :
+   Safari ne la dessine plus au milieu de la page, et elle revient à sa place quand le clavier se ferme. */
+nav{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+@media(max-width:899px){html.kb nav{transform:translate3d(0,calc(100% + var(--sab) + 24px),0);-webkit-transform:translate3d(0,calc(100% + var(--sab) + 24px),0);opacity:0;pointer-events:none}}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
+
+/* ═════════ Historique : filtres rapides et résumé de la sélection ═════════ */
+.hchips{margin-bottom:8px}
+.lsum{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:10px 14px;margin:0 0 10px;border-radius:max(10px,calc(var(--rad) - 8px));background:var(--card);border:1px solid var(--bd);font-size:13px;color:var(--mut)}
+.lsum b{color:var(--fg);font-variant-numeric:tabular-nums}
+.lsum .pos,.lsum .neg{font-weight:650;font-variant-numeric:tabular-nums}
