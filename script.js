@@ -1127,6 +1127,22 @@ function settleViewport() {
   addEventListener('pageshow', e => { if (e.persisted) settleViewport(); });
 })();
 
+/* ───────── Liquid Glass : le reflet suit le doigt ou la souris ; l'élément choisi « tombe » en place comme une goutte ───────── */
+(() => {
+  const SEL = '.btn,.chip,.mood,.tile,.theme,.opt,.jitem,.item,.ach,.lsum,.detail,.seg,.toast,.card';
+  let el = null, x = 0, y = 0, raf = 0;
+  const paint = () => { raf = 0; if (!el || !el.isConnected) return; const b = el.getBoundingClientRect(); el.style.setProperty('--mx', Math.round(x - b.left) + 'px'); el.style.setProperty('--my', Math.round(y - b.top) + 'px'); };
+  const track = e => { const t = e.target.closest && e.target.closest(SEL); if (!t) return; el = t; x = e.clientX; y = e.clientY; if (!raf) raf = requestAnimationFrame(paint); };
+  document.addEventListener('pointermove', track, { passive: true }); document.addEventListener('pointerdown', track, { passive: true });
+  /* écouteur posé après celui des actions : l'écran est déjà redessiné, on retrouve le nouvel élément actif */
+  const POP = ['seg', 'kind', 'mood', 'calday', 'cat'];
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b || !POP.includes(b.dataset.act) || !S.settings.anim) return;
+    const n = document.querySelector(`[data-act="${b.dataset.act}"][data-k="${CSS.escape(b.dataset.k || '')}"]`); if (!n) return;
+    n.classList.remove('lg-pop'); void n.offsetWidth; n.classList.add('lg-pop'); n.addEventListener('animationend', () => n.classList.remove('lg-pop'), { once: true });
+  });
+})();
+
 /* ───────── Stockage persistant : demande au navigateur de ne pas effacer les données de lui-même ───────── */
 let persisted = null;
 if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || (S.settings.stageSet ? navigator.storage.persist() : false)).then(p => { persisted = !!p; if (page === 'settings') showPersist(); }).catch(() => { });

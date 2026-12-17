@@ -367,3 +367,112 @@ nav{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .lsum{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:10px 14px;margin:0 0 10px;border-radius:max(10px,calc(var(--rad) - 8px));background:var(--card);border:1px solid var(--bd);font-size:13px;color:var(--mut)}
 .lsum b{color:var(--fg);font-variant-numeric:tabular-nums}
 .lsum .pos,.lsum .neg{font-weight:650;font-variant-numeric:tabular-nums}
+
+/* ═════════════════ Liquid Glass 2 : verre liquide sur toutes les surfaces ═════════════════
+   Recette commune : teinte translucide + reflet en dégradé + flou fort de l'arrière-plan, liseré spéculaire
+   (dégradé masqué en ::after), lueur interne colorée par l'accent, et un reflet qui suit le doigt ou la souris
+   (--mx / --my posés par script.js, intensité --lg-glow animée au survol et à l'appui). */
+@property --lg-glow{syntax:'<number>';inherits:true;initial-value:0}
+:root{
+ --lg-blur:blur(28px) saturate(1.9) brightness(1.06);
+ --lg-blur-s:blur(16px) saturate(1.75) brightness(1.05);
+ --lg-tint:color-mix(in srgb,var(--ac) 9%,rgba(16,14,30,.34));
+ --lg-sheen:linear-gradient(165deg,rgba(255,255,255,.17),rgba(255,255,255,.045) 36%,rgba(255,255,255,.012) 62%,rgba(255,255,255,.085));
+ --lg-glowa:.24;
+ --lg-in:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 28px rgba(255,255,255,.045),inset 0 -16px 28px -20px color-mix(in srgb,var(--ac) 60%,transparent);
+ --lg-out:0 16px 40px rgba(0,0,0,.34),0 2px 8px rgba(0,0,0,.2);
+ --lg-out-s:0 8px 22px rgba(0,0,0,.26),0 1px 4px rgba(0,0,0,.18);
+ --lg-rim:linear-gradient(155deg,rgba(255,255,255,.85),rgba(255,255,255,.18) 22%,rgba(255,255,255,0) 46%,rgba(255,255,255,.06) 72%,rgba(255,255,255,.5));
+ --lg-spring:cubic-bezier(.3,1.6,.45,1);
+}
+[data-theme=light]{
+ --lg-tint:color-mix(in srgb,var(--ac) 6%,rgba(255,255,255,.42));
+ --lg-sheen:linear-gradient(165deg,rgba(255,255,255,.8),rgba(255,255,255,.32) 38%,rgba(255,255,255,.16) 62%,rgba(255,255,255,.55));
+ --lg-glowa:.75;
+ --lg-in:inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(90,70,150,.12),inset 0 0 24px rgba(255,255,255,.4),inset 0 -16px 28px -20px color-mix(in srgb,var(--ac) 40%,transparent);
+ --lg-out:0 16px 36px rgba(80,60,140,.18),0 2px 6px rgba(80,60,140,.1);
+ --lg-out-s:0 8px 20px rgba(80,60,140,.14),0 1px 3px rgba(80,60,140,.1);
+ --lg-rim:linear-gradient(155deg,#fff,rgba(255,255,255,.55) 28%,rgba(255,255,255,.12) 54%,rgba(120,100,190,.2) 80%,rgba(255,255,255,.85));
+}
+
+/* Surfaces : cartes, lignes, boutons, tuiles, puces, options, entrées du journal, succès, détails */
+.card,.item,.btn,.tile,.chip,.theme,.opt,.jitem,.ach,.lsum,.mood,.detail,.seg,.toast,dialog{--lg-glow:0;border-color:transparent;
+ --lg-glowl:radial-gradient(200px circle at var(--mx,30%) var(--my,-60px),rgb(255 255 255/calc(var(--lg-glow) * var(--lg-glowa))),transparent 70%); /* calculé sur chaque surface : suit son propre --mx/--my */
+ transition:--lg-glow .35s ease,transform .5s var(--lg-spring),box-shadow .3s,background-color .3s}
+.card,.item,.btn,.tile,.chip,.theme,.opt,.jitem,.ach,.lsum,.mood,.detail,.seg,.toast{position:relative} /* pas la fenêtre : elle reste centrée par le navigateur */
+.item{transition:--lg-glow .35s ease,box-shadow .3s} /* le balayage d'une journée suit le doigt sans retard */
+.card,.item,.btn,.tile,.chip,.theme,.opt,.jitem,.ach,.lsum,.mood,.detail{background:var(--lg-glowl),var(--lg-sheen),var(--lg-tint);box-shadow:var(--lg-in),var(--lg-out-s);
+ -webkit-backdrop-filter:var(--lg-blur-s);backdrop-filter:var(--lg-blur-s)}
+.card,.ach,.detail{box-shadow:var(--lg-in),var(--lg-out);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+.hero{background:var(--lg-glowl),radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--ac) 38%,transparent),transparent 62%),var(--lg-sheen),var(--lg-tint)}
+/* Liseré spéculaire : dégradé lumineux sur le bord, plus vif près du doigt */
+.card:not(.hero)::after,.item::after,.btn::after,.tile::after,.chip::after,.theme::after,.opt::after,.jitem::after,.ach::after,.lsum::after,.mood::after,.detail::after,.seg::after,.toast::after,dialog::after{
+ content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+ background:radial-gradient(120px circle at var(--mx,30%) var(--my,-60px),rgb(255 255 255/calc(.25 + var(--lg-glow) * .75)),transparent 75%),var(--lg-rim);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+[data-th=holo] :is(.card,.item,.jitem,.opt,.theme)::after{display:none} /* le thème Holo garde son liseré irisé */
+@media(hover:hover){:is(.card,.item,.btn,.tile,.chip,.theme,.opt,.jitem,.ach,.lsum,.mood,.detail,.seg,.toast):hover{--lg-glow:1}}
+:is(.item,.btn,.tile,.chip,.theme,.opt,.jitem,.mood,.cal button,.seg button):active{--lg-glow:1.3}
+
+/* Appui « liquide » : la surface s'écrase doucement puis rebondit */
+.btn:active,.chip:active,.mood:active{transform:scale(.965,.93);transition-duration:.12s}
+.tile:active,.theme:active,.opt:active{transform:scale(.975,.96);transition-duration:.12s}
+
+/* Boutons teintés : verre coloré, reflet bombé */
+.btn.main{background:var(--lg-glowl),radial-gradient(130% 120% at 25% -20%,rgba(255,255,255,.42),rgba(255,255,255,.06) 55%,rgba(255,255,255,.14)),color-mix(in srgb,var(--ac) 76%,transparent);
+ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -10px 18px rgba(255,255,255,.1),inset 0 0 0 .5px rgba(255,255,255,.25),0 10px 28px color-mix(in srgb,var(--ac) 48%,transparent)}
+.btn.danger{background:var(--lg-glowl),var(--lg-sheen),color-mix(in srgb,#ef4444 24%,transparent);color:var(--neg)}
+.btn.ghost{background:var(--lg-glowl),linear-gradient(165deg,rgba(255,255,255,.09),rgba(255,255,255,.01) 50%,rgba(255,255,255,.05))}
+/* Onglet actif, puce active, jour choisi : goutte de verre teinté qui « tombe » en place */
+.seg button.on,.chip.on,.mood.on,.cal button.sel{background:radial-gradient(130% 150% at 28% -10%,rgba(255,255,255,.45),rgba(255,255,255,.1) 52%,rgba(255,255,255,.18)),color-mix(in srgb,var(--ac) 70%,transparent);color:#fff;
+ box-shadow:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -7px 12px rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.2),0 5px 18px color-mix(in srgb,var(--ac) 42%,transparent)}
+.lg-pop{animation:lgBlob .6s var(--lg-spring)} /* posée par script.js sur l'élément qu'on vient de choisir */
+.mood.on{color:#fff}
+.seg button,.cal button{transition:transform .5s var(--lg-spring),color .2s}.seg button:active,.cal button:active{transform:scale(.93)}
+@keyframes lgBlob{0%{transform:scale(.7,.55);border-radius:999px}45%{transform:scale(1.08,.9)}70%{transform:scale(.97,1.05)}100%{transform:none}}
+
+/* Pastilles : petites lentilles de verre */
+.badge{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.02) 60%,rgba(255,255,255,.08)),color-mix(in srgb,var(--ac) 22%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 .5px rgba(255,255,255,.16),0 2px 8px rgba(0,0,0,.14);-webkit-backdrop-filter:var(--lg-blur-s);backdrop-filter:var(--lg-blur-s)}
+.badge.pos{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.02) 60%,rgba(255,255,255,.08)),rgba(52,211,153,.2)}
+.badge.neg{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.02) 60%,rgba(255,255,255,.08)),rgba(248,113,113,.2)}
+.badge.neu{background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.02) 60%,rgba(255,255,255,.07)),rgba(141,139,166,.2)}
+
+/* Champs : verre creusé (ombre interne en haut, reflet en bas), liseré d'accent à la saisie */
+:root input:not([type=checkbox]):not([type=radio]):not([type=color]),:root select,:root textarea{border-color:rgba(255,255,255,.08);
+ background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(255,255,255,.035) 70%),var(--lg-tint);
+ box-shadow:inset 0 2px 5px rgba(0,0,0,.3),inset 0 -1px 0 rgba(255,255,255,.14),0 1px 0 rgba(255,255,255,.04);-webkit-backdrop-filter:var(--lg-blur-s);backdrop-filter:var(--lg-blur-s);transition:box-shadow .3s,border-color .3s}
+[data-theme=light] input:not([type=checkbox]):not([type=radio]):not([type=color]),[data-theme=light] select,[data-theme=light] textarea{border-color:rgba(90,70,150,.1);background:linear-gradient(180deg,rgba(90,70,150,.07),rgba(255,255,255,.5) 70%),rgba(255,255,255,.55);box-shadow:inset 0 2px 5px rgba(90,70,150,.12),inset 0 -1px 0 #fff}
+:root input:focus,:root select:focus,:root textarea:focus{border-color:color-mix(in srgb,var(--ac) 70%,white);box-shadow:inset 0 2px 5px rgba(0,0,0,.25),0 0 0 4px color-mix(in srgb,var(--ac) 22%,transparent),0 0 24px color-mix(in srgb,var(--ac) 30%,transparent)}
+
+/* Jauges : tube de verre, liquide brillant */
+.bar{background:linear-gradient(180deg,rgba(0,0,0,.22),rgba(255,255,255,.06));box-shadow:inset 0 1px 3px rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,255,255,.12)}
+.bar i{background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%),linear-gradient(90deg,var(--ac),var(--ac2))}
+
+/* Barre de navigation, pastille « Enregistré », info-bulle : verre plus épais */
+nav{-webkit-backdrop-filter:blur(30px) saturate(2.2) brightness(1.1);backdrop-filter:blur(30px) saturate(2.2) brightness(1.1)}
+#tip{background:var(--lg-sheen),var(--lg-tint);box-shadow:var(--lg-in),var(--lg-out-s)}
+.detail{border:1px solid transparent;border-radius:20px;transform-origin:top center;animation:lgUnfold .55s var(--lg-spring) both}
+@keyframes lgUnfold{0%{opacity:0;transform:scale(.92,.3);border-radius:40px}55%{opacity:1;transform:scale(1.01,1.04)}100%{transform:none}}
+
+/* Fenêtre de confirmation : sort de l'écran comme une goutte, le contenu apparaît ensuite */
+dialog{background:var(--lg-glowl),var(--lg-sheen),color-mix(in srgb,var(--bg) 58%,transparent);-webkit-backdrop-filter:blur(36px) saturate(2) brightness(1.08);backdrop-filter:blur(36px) saturate(2) brightness(1.08);box-shadow:var(--lg-in),0 30px 80px rgba(0,0,0,.5)}
+dialog[open]{animation:lgMorph .62s var(--lg-spring) both}dialog[open]>*{animation:lgContent .3s .16s both}
+dialog::backdrop{background:rgba(6,5,14,.42);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3)}
+@keyframes lgMorph{0%{opacity:0;transform:translateY(46px) scale(.42,.16);border-radius:999px}40%{opacity:1;transform:translateY(-4px) scale(1.05,.9);border-radius:48px}68%{transform:scale(.985,1.03)}100%{transform:none}}
+@keyframes lgContent{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Messages : une goutte qui monte de la barre de navigation et s'étire */
+.toast{transform-origin:bottom center;animation:lgDrop .62s var(--lg-spring) both}
+.toast>*{animation:lgContent .25s .15s both}
+@keyframes lgDrop{0%{opacity:0;transform:translateY(48px) scale(.28,.5);border-radius:999px}45%{opacity:1;transform:translateY(-5px) scale(1.06,.92)}70%{transform:scale(.98,1.04)}100%{transform:none}}
+
+/* Accessibilité : transparence réduite → verre dépoli opaque ; animations réduites → pas de morphose */
+@media(prefers-reduced-transparency:reduce){
+ :root{--lg-tint:color-mix(in srgb,var(--bg) 86%,var(--ac))}
+ .card,.item,.btn,.tile,.chip,.theme,.opt,.jitem,.ach,.lsum,.mood,.detail,.badge,nav,dialog,.toast,.seg,input,select,textarea{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+[data-anim="0"] :is(dialog[open],dialog[open]>*,.toast,.toast>*,.detail,.lg-pop){animation:none}
+@media(prefers-reduced-motion:reduce){:is(dialog[open],dialog[open]>*,.toast,.toast>*,.detail,.lg-pop){animation:none}}
+@media print{.card::after,.item::after{display:none}}
+.chips{padding:8px 6px 18px;margin:-8px -6px -10px} /* la lueur de la puce active n'est plus coupée par le défilement horizontal */
+.two>*{min-width:0}input[type=date]{min-width:0;max-width:100%} /* les champs date ne débordent plus de la grille à deux colonnes */
